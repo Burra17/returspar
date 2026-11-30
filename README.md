@@ -1,1 +1,25 @@
-# returspar
+# Returspår
+
+Spårning av begagnade industrilager som skickas in för renovering. Kunden skickar en returorder och följer varje lager. Teknikern registrerar vad hen hittade och beslutar om lagret ska renoveras, repareras eller skrotas. Centrumchefen följer ledtider och hur stor andel som går att renovera.
+
+> **Fiktivt skolcase.** Inlämningsuppgift 1 i kursen Objektorienterad programmering, avancerad (NBI/Handelsakademin). Caset är inspirerat av SKF och bygger på offentlig information. Företaget har inte beställt något, och all data är påhittad.
+
+## Del A: Förstå kunden
+
+| Del | Innehåll |
+|---|---|
+| [01 – Företaget](docs/01-foretaget.md) | Företaget, intressenter, personas, problemet och scope |
+| [02 – Kundfrågor](docs/02-kundfragor.md) | Frågor, kundens svar och vad svaren ändrade |
+| [03 – Use cases](docs/03-use-cases.md) | Use case-diagram och use cases |
+| [04 – User stories](docs/04-user-stories.md) | User stories med MoSCoW och missbruksberättelser |
+| [05 – Design](docs/05-design/README.md) | Skisser, wireframes och prototyp |
+| [06 – Teknisk plan](docs/06-teknisk-plan.md) | Domänmodell, arkitektur, endpoints, behörighetsmatris och mätvärden |
+| [AI-logg](docs/ai-logg.md) | Vad AI användes till |
+| [Board](docs/board/) | Skärmdumpar av GitHub Project vid varje inlämning |
+
+- **Klickbar prototyp:** _länk kommer_
+- **GitHub Project:** _länk kommer_
+
+## Del B: Bygg och leverera
+
+_Kommer vecka 50._
