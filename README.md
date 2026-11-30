@@ -18,7 +18,7 @@ Spårning av begagnade industrilager som skickas in för renovering. Kunden skic
 | [Board](docs/board/) | Skärmdumpar av GitHub Project vid varje inlämning |
 
 - **Klickbar prototyp:** _länk kommer_
-- **GitHub Project:** _länk kommer_
+- **GitHub Project:** [Returspår](https://github.com/users/Burra17/projects/8)
 
 ## Del B: Bygg och leverera
 
