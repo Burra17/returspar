@@ -1,8 +1,8 @@
 # 05 – Design
 
-- **Klickbar prototyp:** _länk kommer_ (Figma)
+- **Wireframes (Figma):** [Returspår – wireframes](https://www.figma.com/design/fhMsZzSpAcbzA4muO7dfGV/Retursp%C3%A5r-%E2%80%93-wireframes) (minst fem vyer, byggs efter kundsvaren)
+- **Klickbar prototyp:** _länk kommer när flödena är kopplade_
 - **Skisser:** ritade i Excalidraw, i [skisser/](skisser/). Varje skiss visar ett valt upplägg och ett bortvalt alternativ.
-- **Wireframes:** minst fem vyer, i Figma. Byggs efter kundsvaren.
 
 ## Skisser
 

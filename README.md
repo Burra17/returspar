@@ -17,7 +17,8 @@ Spårning av begagnade industrilager som skickas in för renovering. Kunden skic
 | [AI-logg](docs/ai-logg.md) | Vad AI användes till |
 | [Board](docs/board/) | Skärmdumpar av GitHub Project vid varje inlämning |
 
-- **Klickbar prototyp:** _länk kommer_
+- **Wireframes (Figma):** [Returspår – wireframes](https://www.figma.com/design/fhMsZzSpAcbzA4muO7dfGV/Retursp%C3%A5r-%E2%80%93-wireframes)
+- **Klickbar prototyp:** _länk kommer när flödena är kopplade_
 - **GitHub Project:** [Returspår](https://github.com/users/Burra17/projects/8)
 
 ## Del B: Bygg och leverera
