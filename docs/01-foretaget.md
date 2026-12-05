@@ -73,7 +73,7 @@ samlade data för att visa resultatet och följa ledtiderna.
 
 ## Scope
 
-Preliminärt. Uppdateras när kunden har svarat på frågorna (se [02 – Kundfrågor](02-kundfragor.md)).
+Kunden hade inte svarat på frågorna vid inlämningen, så scopet bygger på antagandena i [02 – Kundfrågor](02-kundfragor.md). Kundens godkännande av skrotning, foto vid inspektion och materialbesparing är medvetet Could (se [04](04-user-stories.md)).
 
 ### Med
 
