@@ -1,7 +1,7 @@
 # 05 – Design
 
-- **Wireframes (Figma):** [Returspår – wireframes](https://www.figma.com/design/fhMsZzSpAcbzA4muO7dfGV/Retursp%C3%A5r-%E2%80%93-wireframes) (minst fem vyer, byggs efter kundsvaren)
-- **Klickbar prototyp:** _länk kommer när flödena är kopplade_
+- **Wireframes (Figma):** [Returspår – wireframes](https://www.figma.com/design/fhMsZzSpAcbzA4muO7dfGV/Retursp%C3%A5r-%E2%80%93-wireframes) (sex vyer: 1, 2, 4, 5, 6 och 8)
+- **Klickbar prototyp:** [Returspår – prototyp](https://www.figma.com/proto/fhMsZzSpAcbzA4muO7dfGV/Retursp%C3%A5r-%E2%80%93-wireframes?node-id=20-208&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=20%3A208&show-proto-sidebar=1) (ett flöde per roll, se nedan)
 - **Skisser:** ritade i Excalidraw, i [skisser/](skisser/). Varje skiss visar ett valt upplägg och ett bortvalt alternativ.
 
 ## Skisser
@@ -32,20 +32,21 @@ En rad per order med en sammanfattning ("3 klara · 1 skrotas · 2 insp") och en
 |---|---|---|---|---|---|---|
 | 1 | Inloggning | Alla | E-post, lösenord, ett felmeddelande för alla fel | – | Ram `1 Inloggning` | [US-4.1](https://github.com/Burra17/returspar/issues/34), [US-4.3](https://github.com/Burra17/returspar/issues/36) |
 | 2 | Orderlista | Kund | Ordrar med sammanfattning och markering av nytt, lägen för laddning, fel och tom lista | [01](skisser/01-kund-orderlista.png) | Ram `2 Kund – Orderlista` | [US-1.2](https://github.com/Burra17/returspar/issues/18), [US-1.6](https://github.com/Burra17/returspar/issues/22) |
-| 3 | Ordervy | Kund, tekniker | Orderns uppgifter och dess lager med status och beslut. Teknikern ser kryssrutor för mottagning. | – | Ram `3 Ordervy` och `3b Tekniker – Mottagning` | [US-1.3](https://github.com/Burra17/returspar/issues/19), [US-2.1](https://github.com/Burra17/returspar/issues/24) |
+| 3 | Ordervy | Kund, tekniker | Orderns uppgifter och dess lager med status och beslut. Teknikern ser kryssrutor för mottagning. | – | Beskriven här, wireframe i Del B | [US-1.3](https://github.com/Burra17/returspar/issues/19), [US-2.1](https://github.com/Burra17/returspar/issues/24) |
 | 4 | Lagrets detaljvy | Kund, tekniker | Beslut och skäl överst, tidslinje över stegen under. Teknikern ser knappar för nästa steg. | – | Ram `4 Lagrets detaljvy` | [US-1.4](https://github.com/Burra17/returspar/issues/20), [US-2.6](https://github.com/Burra17/returspar/issues/29) |
 | 5 | Arbetskö | Tekniker | Mina påbörjade, sedan lager som väntar (äldst först) | [02](skisser/02-tekniker-ko.png) | Ram `5 Tekniker – Kö` | [US-2.4](https://github.com/Burra17/returspar/issues/27) |
 | 6 | Översikt | Centrumchef | Medianledtid, andel renoverade och lager som legat för länge | – | Ram `6 Chef – Översikt` | [US-3.1](https://github.com/Burra17/returspar/issues/30), [US-3.2](https://github.com/Burra17/returspar/issues/31), [US-3.4](https://github.com/Burra17/returspar/issues/33) |
-| 7 | Ny returorder | Kund | Referens, leveransdatum och en rad per lager (typ och serienummer) | – | Ram `7 Kund – Ny returorder` | [US-1.1](https://github.com/Burra17/returspar/issues/17) |
+| 7 | Ny returorder | Kund | Referens, leveransdatum och en rad per lager (typ och serienummer) | – | Beskriven här, wireframe i Del B | [US-1.1](https://github.com/Burra17/returspar/issues/17) |
 | 8 | Inspektion | Tekniker | Tre stora beslutsknappar, skadetyper som knappar, kommentar till kunden och intern kommentar | – | Ram `8 Tekniker – Inspektion` | [US-2.2](https://github.com/Burra17/returspar/issues/25), [US-2.3](https://github.com/Burra17/returspar/issues/26) |
 
 ## Flöden i prototypen
 
-Ett flöde per roll (*Flow starting point* i Figma), som går att klicka igenom från inloggningen:
+Tre flöden (*Flow starting point* i Figma), ett per roll. Knappen *Logga in* kan bara leda till en vy i prototypen, så kundens flöde börjar på inloggningen och de andra två på rollens startvy, där användaren landar efter inloggningen (UC-6).
 
-| Flöde | Roll | Vyer i ordning | Use case |
+| Flöde i Figma | Roll | Vyer i ordning | Use case |
 |---|---|---|---|
-| Följa ordern | Kund | 1 → 2 → 3 → 4 | UC-6, UC-4 |
-| Skicka in order | Kund | 2 → 7 → 2 | UC-1 |
-| Ta emot och inspektera | Tekniker | 1 → 5 → 3b → 5 → 8 → 4 | UC-6, UC-2, UC-3 |
-| Följa upp centret | Centrumchef | 1 → 6 → 4 | UC-6, UC-5 |
+| Kund – följa ordern | Kund | 1 → 2 → 4 → 2 | UC-6, UC-4 |
+| Tekniker – inspektera | Tekniker | 5 → 8 → 4 | UC-3 |
+| Chef – följa upp | Centrumchef | 6 → 4 | UC-5 |
+
+Vy 3 (ordervyn och teknikerns mottagning) och vy 7 (ny returorder) finns inte som wireframes än. De är beskrivna i tabellen ovan och i [03 – Use cases](../03-use-cases.md) (UC-1, UC-2, UC-4) och ritas först i Del B. I prototypen leder kundens orderrad därför direkt till lagrets detaljvy. Lägena för laddning, fel och tom lista finns i skiss 01.

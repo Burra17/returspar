@@ -9,7 +9,7 @@ Spårning av begagnade industrilager som skickas in för renovering. Kunden skic
 | Del | Innehåll |
 |---|---|
 | [01 – Företaget](docs/01-foretaget.md) | Företaget, intressenter, personas, problemet och scope |
-| [02 – Kundfrågor](docs/02-kundfragor.md) | Frågor, kundens svar och vad svaren ändrade |
+| [02 – Kundfrågor](docs/02-kundfragor.md) | Frågor, antaganden när svaren uteblev och vad de ändrade |
 | [03 – Use cases](docs/03-use-cases.md) | Use case-diagram och use cases |
 | [04 – User stories](docs/04-user-stories.md) | User stories med MoSCoW och missbruksberättelser |
 | [05 – Design](docs/05-design/README.md) | Skisser, wireframes och prototyp |
@@ -18,7 +18,7 @@ Spårning av begagnade industrilager som skickas in för renovering. Kunden skic
 | [Board](docs/board/) | Skärmdumpar av GitHub Project vid varje inlämning |
 
 - **Wireframes (Figma):** [Returspår – wireframes](https://www.figma.com/design/fhMsZzSpAcbzA4muO7dfGV/Retursp%C3%A5r-%E2%80%93-wireframes)
-- **Klickbar prototyp:** _länk kommer när flödena är kopplade_
+- **Klickbar prototyp:** [Returspår – prototyp](https://www.figma.com/proto/fhMsZzSpAcbzA4muO7dfGV/Retursp%C3%A5r-%E2%80%93-wireframes?node-id=20-208&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=20%3A208&show-proto-sidebar=1)
 - **GitHub Project:** [Returspår](https://github.com/users/Burra17/projects/8)
 
 ## Del B: Bygg och leverera
