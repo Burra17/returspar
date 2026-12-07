@@ -2,7 +2,7 @@
 
 ## Domänmodell
 
-Bygger på antagandena i [02 – Kundfrågor](02-kundfragor.md). Inloggningens tabeller (Identity och refresh tokens) är
+Bygger på kundsvaren i [02 – Kundfrågor](02-kundfragor.md). Inloggningens tabeller (Identity och refresh tokens) är
 utelämnade, eftersom de är desamma som i vecka 4.
 
 ```mermaid
@@ -11,11 +11,13 @@ erDiagram
     CUSTOMER ||--o{ RETURN_ORDER : "skickar in"
     APP_USER ||--o{ RETURN_ORDER : "skapar"
     RETURN_ORDER ||--|{ BEARING : "innehåller"
+    BEARING_TYPE ||--o{ BEARING : "är av typ"
     BEARING ||--o{ STATUS_CHANGE : "har historik"
+    BEARING ||--o{ ASSIGNMENT_CHANGE : "har flyttats"
     BEARING ||--o{ DECISION : "har beslut"
     APP_USER ||--o{ DECISION : "fattar"
-    APP_USER |o--o{ BEARING : "äger inspektionen"
-    DECISION ||--|{ DECISION_DAMAGE : "anger"
+    APP_USER |o--o{ BEARING : "äger"
+    DECISION ||--o{ DECISION_DAMAGE : "anger"
 
     CUSTOMER {
         int Id PK
@@ -32,17 +34,24 @@ erDiagram
         string OrderNumber UK "RO-1042"
         int CustomerId FK
         string CreatedById FK
-        string CustomerReference
-        date RequestedDeliveryDate
+        string ContactPerson
+        string CustomerReference "frivillig"
         datetime CreatedAt
+    }
+    BEARING_TYPE {
+        int Id PK
+        string Name "till exempel 6205, 6310"
+        decimal WeightKg
     }
     BEARING {
         int Id PK
         int ReturnOrderId FK
-        string BearingType
+        int BearingTypeId FK
+        string Size
         string SerialNumber "unik inom ordern"
         string Status
-        string InspectorId FK "sätts vid Starta"
+        string OwnerId FK "sätts vid Starta, chefen kan flytta"
+        string ReceiptComment "lager som inte stod på ordern"
         datetime ReceivedAt
     }
     STATUS_CHANGE {
@@ -53,10 +62,20 @@ erDiagram
         string ChangedById FK
         datetime ChangedAt
     }
+    ASSIGNMENT_CHANGE {
+        int Id PK
+        int BearingId FK
+        string FromOwnerId FK
+        string ToOwnerId FK
+        string ChangedById FK "centrumchefen"
+        datetime ChangedAt
+    }
     DECISION {
         int Id PK
         int BearingId FK
+        int DamageClass "1–4"
         string Outcome "Renovera, Reparera, Skrota"
+        string DeviationReason "krävs om beslutet avviker från klassens förslag"
         string CustomerComment
         string InternalComment
         string ChangeReason "krävs om beslutet ändras"
@@ -71,35 +90,40 @@ erDiagram
 ```
 
 **Varför så här:**
-- **Kunden hör till ett företag (`Customer`)**, inte tvärtom. Filtret på `CustomerId` ger att kollegor ser samma ordrar (antagande 1).
-- **Beslut sparas som rader, inte som ett fält på lagret.** Ett ändrat beslut blir en ny rad med `IsCurrent`, och den gamla finns kvar (antagande 2, MB-4). Ingen endpoint tar bort ett beslut.
-- **Statusändringar sparas med tidpunkt.** Tidslinjen för kunden och ledtiden för chefen räknas från samma tabell (antagande 9).
-- **Två kommentarer** på beslutet: en till kunden och en intern (antagande 6). Kundens DTO har inte det interna fältet.
-- **Skadetyper är en fast lista** (enum), så att de går att räkna på (antagande 5).
+- **Kunden hör till ett företag (`Customer`)**, inte tvärtom. Filtret på `CustomerId` ger att kollegor ser samma ordrar (svar 1).
+- **Beslut sparas som rader, inte som ett fält på lagret.** Ett ändrat beslut blir en ny rad med `IsCurrent`, och den gamla finns kvar (svar 2, MB-4). Ingen endpoint tar bort ett beslut.
+- **Skadeklass 1–4 på varje beslut** (svar 5). Klassen föreslår beslutet, och en avvikelse sparas med `DeviationReason` (Martins fråga 6).
+- **Lagertyp är en egen tabell med vikt** (svar 8). Besparingen räknas från vikten och behöver inte sparas separat.
+- **Statusändringar och flyttar sparas med tidpunkt.** Tidslinjen för kunden och ledtiden för chefen räknas från `STATUS_CHANGE` (svar 9). Chefens flytt av ett lager syns i `ASSIGNMENT_CHANGE` (svar 4).
+- **Två kommentarer** på beslutet: en till kunden och en intern (svar 6). Kundens DTO har inte det interna fältet, och inte heller ägaren.
+- **Skadetyper är en fast lista** (enum), så att de går att räkna på (svar 5).
 
 ### Statusflöde
 
 ```mermaid
 stateDiagram-v2
     [*] --> Registrerad: kunden skickar ordern
+    [*] --> Mottagen: lager som inte stod på ordern
     Registrerad --> Mottagen: tekniker bockar av
     Registrerad --> Saknas: fanns inte i paketet
-    Mottagen --> Inspekteras: Starta
-    Inspekteras --> Beslutad: beslut sparat
-    Beslutad --> IArbete: Renovera eller Reparera
-    Beslutad --> Klar: Skrota
-    IArbete --> Klar
-    Klar --> Skickad: Renovera eller Reparera
+    Mottagen --> Inspekterad: beslut sparat
+    Inspekterad --> UnderArbete: Renovera eller Reparera
+    Inspekterad --> Skrotad: Skrota
+    UnderArbete --> SkickadTillbaka
+    UnderArbete --> Skrotad: beslutet ändrat till Skrota
     Saknas --> [*]
-    Klar --> [*]: Skrota
-    Skickad --> [*]
+    Skrotad --> [*]
+    SkickadTillbaka --> [*]
 ```
 
 Domänregler i entiteten `Bearing`, med enhetstester:
 - Bara övergångarna i diagrammet är tillåtna. Allt annat ger `InvalidStatusTransitionException`, som blir 409.
-- Beslutet kan ändras i *Beslutad* och *I arbete*, men inte i *Klar* eller *Skickad* (409).
-- *Skrota* och *Reparera* kräver minst en skadetyp. En ändring av beslutet kräver `ChangeReason`.
-- Bara den tekniker som äger inspektionen (`InspectorId`) får fatta eller ändra beslutet (403).
+- Skadeklass 1–4 krävs. Klass 1–2 föreslår *Renovera*, 3 *Reparera* och 4 *Skrota*. Ett annat beslut kräver `DeviationReason`, annars 400.
+- *Skrota* och *Reparera* kräver minst en skadetyp (400).
+- Beslutet kan ändras i *Inspekterad* och *Under arbete*, men inte i *Skickad tillbaka* eller *Skrotad* (409). En ändring kräver `ChangeReason`.
+- Bara den tekniker som äger lagret (`OwnerId`) får fatta eller ändra beslutet (403).
+- Bara centrumchefen får byta ägare (403), bara till en tekniker (400) och inte när lagret är avslutat (409).
+- Besparing för ett lager = 0,7 × lagertypens `WeightKg`, om det gällande beslutet är *Renovera* och lagret är *Skickat tillbaka*. Månaden räknas från när det skickades tillbaka.
 
 ## Arkitektur
 
@@ -179,17 +203,19 @@ annan kund, 409 = otillåten statusändring, 429 = för många försök.
 | POST | `/api/auth/refresh` | Anonym | 200 med nya tokens, 401, 429 | US-4.2 |
 | POST | `/api/auth/logout` | Anonym | 204 | US-4.3 |
 | GET | `/api/auth/me` | Inloggad | 200 med id, roll och kund | US-4.1 |
-| GET | `/api/orders` | Kund | 200 med företagets ordrar och sammanfattning | US-1.2 |
+| GET | `/api/orders` | Kund | 200 med företagets ordrar, sammanfattning och besparing i kilo | US-1.2, US-3.3 |
+| GET | `/api/bearing-types` | Inloggad | 200 med lagertyper | US-1.1 |
 | POST | `/api/orders` | Kund | 201 med ordernummer, 400 | US-1.1, MB-5 |
-| GET | `/api/orders/{id}` | Kund (eget företag), tekniker | 200 med lager, 404 | US-1.3, MB-1 |
+| GET | `/api/orders/{id}` | Kund (eget företag), tekniker, centrumchef | 200 med lager, 404 | US-1.3, MB-1 |
 | GET | `/api/orders/by-number/{orderNumber}` | Tekniker | 200, 404 | US-2.1 |
-| POST | `/api/orders/{id}/receive` | Tekniker | 200, 404, 409 | US-2.1 |
+| POST | `/api/orders/{id}/receive` | Tekniker | 200, 400, 404, 409 (även lager som inte stod på ordern) | US-2.1 |
 | GET | `/api/bearings/{id}` | Kund (eget företag), tekniker, centrumchef | 200 (kundens DTO utan interna fält), 404 | US-1.4, MB-1, MB-2 |
 | GET | `/api/bearings/queue` | Tekniker | 200 med *Mina påbörjade* och mottagna lager, äldst först | US-2.4 |
-| POST | `/api/bearings/{id}/start` | Tekniker | 200, 409 | US-2.2 |
-| POST | `/api/bearings/{id}/decisions` | Tekniker (ägaren) | 201, 400, 403, 409 | US-2.2, US-2.3, MB-3, MB-4 |
+| POST | `/api/bearings/{id}/start` | Tekniker | 200, 403 (ägs av annan), 409 | US-2.2 |
+| POST | `/api/bearings/{id}/decisions` | Tekniker (ägaren) | 201, 400 (skadeklass saknas, avvikelse utan motivering), 403, 409 | US-2.2, US-2.3, MB-3, MB-4 |
 | POST | `/api/bearings/{id}/status` | Tekniker (ägaren) | 200, 403, 409 | US-2.6 |
-| GET | `/api/dashboard?days=30` | Centrumchef | 200 med medianledtid, andel renoverade och lager som legat länge | US-3.1, US-3.2, US-3.4, MB-2 |
+| PUT | `/api/bearings/{id}/assignee` | Centrumchef | 200, 400, 403, 404, 409 | US-3.5, MB-7 |
+| GET | `/api/dashboard?days=30` | Centrumchef | 200 med medianledtider, andel renoverade, sparat stål per kund och månad och lager som legat länge | US-3.1, US-3.2, US-3.3, US-3.4, MB-2 |
 
 Ingen endpoint tar bort ett beslut eller en statusändring (MB-4). `CustomerId`, `Status` och `Decision` tas aldrig
 från anropet när en order skapas (MB-5).
@@ -206,13 +232,14 @@ ordrar i centret.
 | Logga in, förnya och logga ut | ✅ | ✅ | ✅ | ✅ |
 | Skicka in returorder | ✅ till eget företag | ❌ 403 | ❌ 403 | ❌ 401 |
 | Lista ordrar | ✅ eget företag | ❌ 403 (använder kön) | ❌ 403 | ❌ 401 |
-| Öppna en order | ✅ eget företag, annars 404 | ✅ alla | ❌ 403 | ❌ 401 |
+| Öppna en order | ✅ eget företag, annars 404 | ✅ alla | ✅ alla | ❌ 401 |
 | Öppna ett lager | ✅ eget företag, annars 404 | ✅ alla | ✅ alla | ❌ 401 |
-| Ta emot en order | ❌ 403 | ✅ | ❌ 403 | ❌ 401 |
+| Ta emot en order, även lager som inte stod på den | ❌ 403 | ✅ | ❌ 403 | ❌ 401 |
 | Se arbetskön | ❌ 403 | ✅ | ❌ 403 | ❌ 401 |
-| Starta inspektion | ❌ 403 | ✅ om ingen annan har startat | ❌ 403 | ❌ 401 |
-| Fatta eller ändra beslut | ❌ 403 | ✅ bara egen inspektion, annars 403 | ❌ 403 | ❌ 401 |
-| Flytta lagret till nästa steg | ❌ 403 | ✅ bara egen inspektion | ❌ 403 | ❌ 401 |
+| Starta inspektion | ❌ 403 | ✅ om ingen annan äger lagret | ❌ 403 | ❌ 401 |
+| Fatta eller ändra beslut | ❌ 403 | ✅ bara lager man äger, annars 403 | ❌ 403 | ❌ 401 |
+| Flytta lagret till nästa steg | ❌ 403 | ✅ bara lager man äger | ❌ 403 | ❌ 401 |
+| Flytta lagret till en annan tekniker | ❌ 403 | ❌ 403 (MB-7) | ✅ bara till en tekniker, inte avslutade lager | ❌ 401 |
 | Ta bort beslut eller historik | ❌ | ❌ | ❌ | ❌ (ingen endpoint) |
 | Se översikten | ❌ 403 | ❌ 403 | ✅ | ❌ 401 |
 
@@ -222,23 +249,26 @@ ordrar i centret.
 |---|---|---|---|
 | Ordrar och lager | Bara eget företags | Alla | Alla (via översikten) |
 | Status och tidslinje | ✅ | ✅ | ✅ |
-| Beslut och skadetyp | ✅ | ✅ | ✅ |
+| Beslut, skadeklass och skadetyp | ✅ | ✅ | ✅ |
 | Kommentar till kunden | ✅ | ✅ | ✅ |
 | Intern kommentar | ❌ saknas i svaret | ✅ | ✅ |
-| Vilken tekniker som inspekterade | ❌ saknas i svaret | ✅ | ✅ |
+| Vilken tekniker som inspekterade och äger lagret | ❌ saknas i svaret | ✅ | ✅ |
 | Tidigare beslut och motivering | Bara att beslutet ändrats | ✅ | ✅ |
 | Andra kunders namn och ordrar | ❌ | ✅ | ✅ |
+| Sparat stål | ✅ bara eget företags | ❌ | ✅ per kund och månad |
 | Statistik för centret | ❌ | ❌ | ✅ |
 
 ## Mätvärden
 
-Två mätvärden som visar om lösningen löser problemet i [01](01-foretaget.md): kunderna ringer för att de inte ser
-status, och ingen följer ledtiden. Båda mäts på riktigt i Del B, med testdata, och redovisas i README.
+Tre mätvärden som visar om lösningen hjälper kunden. De två första gäller problemet i [01](01-foretaget.md): kunderna
+ringer för att de inte ser status, och ingen följer ledtiden. Det tredje bad kunden om (svar 8 i
+[02](02-kundfragor.md)). Alla mäts på riktigt i Del B, med testdata, och redovisas i README.
 
 | Mätvärde | Hur det mäts | Nuläge | Mål |
 |---|---|---|---|
-| **Ledtid från mottaget till beslut** | Median av tiden mellan statusändringarna *Mottagen* och *Beslutad* (`STATUS_CHANGE`), senaste 30 dagarna. Visas i översikten. | Okänt: följs inte i dag (antagande 9) | Median under 5 arbetsdagar, och synlig varje vecka |
+| **Ledtid från mottaget till beslut** | Median av tiden mellan statusändringarna *Mottagen* och *Inspekterad* (`STATUS_CHANGE`), senaste 30 dagarna. Medianen till *Skickad tillbaka* visas bredvid som andrahandsmått (svar 9). | Okänt: följs inte i dag | Median under 5 arbetsdagar, och synlig varje vecka |
 | **Statusfrågor som kunden löser själv** | Andel av kundernas frågor om status som besvaras i appen i stället för via telefon. I Del B mäts det som antal öppningar av lagrets detaljvy per order, jämfört med ett antaget nuläge på 1 samtal per order. | Antaget: ungefär 1 samtal per order | Minst 80 % av ordrarna följs i appen utan samtal |
+| **Sparat stål** | Summan av 0,7 × lagertypens vikt för renoverade lager som skickats tillbaka, per kund och månad (se domänreglerna). Kunden ser sin egen siffra, centrumchefen alla kunders. | Följs inte i dag | Siffran finns per kund och månad utan handräkning, och stämmer med testdatan i integrationstesterna |
 
 Det andra mätvärdet är en approximation: appen kan inte se telefonsamtal. I reflektionen redovisar jag hur det
 skulle mätas hos en riktig kund (räkna samtal till kundtjänst före och efter).

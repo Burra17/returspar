@@ -2,13 +2,14 @@
 
 Prioriterade med MoSCoW. Varje story går att spåra till ett use case i [03](03-use-cases.md), en vy i
 [05](05-design/README.md) och en issue i [GitHub Project](https://github.com/users/Burra17/projects/8).
-Must-stories räcker för huvudproblemet: kunden ser status och beslut för sina lager utan att ringa.
+Must-stories räcker för det kunden sa är viktigast första veckan: att skicka in en order och följa varje lager till
+beslut (svar 10 i [02](02-kundfragor.md)).
 
 | Epic | Must | Should | Could | Won't |
 |---|---|---|---|---|
 | 1 Kundens insyn | 1.1, 1.2, 1.3, 1.4 | 1.6 | 1.5 | 1.7 |
 | 2 Inspektion och beslut | 2.1, 2.2, 2.4, 2.6 | 2.3 | 2.5 | |
-| 3 Uppföljning för centret | 3.1 | 3.2, 3.4 | 3.3 | |
+| 3 Uppföljning för centret | 3.1 | 3.2, 3.3, 3.4, 3.5 | | |
 | 4 Konto och inloggning | 4.1, 4.3 | 4.2 | | |
 
 ## Epic 1: Kundens insyn
@@ -22,7 +23,8 @@ Must-stories räcker för huvudproblemet: kunden ser status och beslut för sina
 | Must | M | UC-1 | 7 Ny returorder | [#17](https://github.com/Burra17/returspar/issues/17) |
 
 **Acceptanskriterier**
-- [ ] **Givet** att jag är inloggad som kund **när** jag skickar en order med referens, leveransdatum och två lager **så** sparas ordern med ett ordernummer, och båda lagren får status *Registrerad*.
+- [ ] **Givet** att jag är inloggad som kund **när** jag skickar en order med kontaktperson och två lager (lagertyp, storlek och serienummer) **så** sparas ordern med ett ordernummer, och båda lagren får status *Registrerad*.
+- [ ] **Givet** en order utan kontaktperson, eller ett lager utan lagertyp, storlek eller serienummer **när** jag skickar den **så** visas vad som saknas vid fältet och inget sparas.
 - [ ] **Givet** en order utan lager **när** jag skickar den **så** visas "Lägg till minst ett lager" och inget sparas.
 - [ ] **Givet** samma serienummer två gånger i ordern **när** jag skickar den **så** markeras raden med fel och inget sparas.
 - [ ] **Givet** att jag skickar en order **när** den sparas **så** hör den till mitt företag, oavsett vad som står i anropet.
@@ -64,7 +66,7 @@ Must-stories räcker för huvudproblemet: kunden ser status och beslut för sina
 | Must | M | UC-4 | 4 Lagrets detaljvy | [#20](https://github.com/Burra17/returspar/issues/20) |
 
 **Acceptanskriterier**
-- [ ] **Givet** ett skrotat lager **när** jag öppnar det **så** ser jag beslutet, skadetyperna och kommentaren till kunden.
+- [ ] **Givet** ett skrotat lager **när** jag öppnar det **så** ser jag beslutet, skadeklassen, skadetyperna och kommentaren till kunden.
 - [ ] **Givet** ett lager som passerat fyra steg **när** jag öppnar det **så** visar tidslinjen alla fyra med datum och tid.
 - [ ] **Givet** att teknikern skrivit en intern kommentar **när** jag öppnar lagret **så** syns den inte, och inte heller teknikerns namn.
 - [ ] **Givet** att beslutet har ändrats **när** jag öppnar lagret **så** ser jag det nya beslutet och att det ändrats.
@@ -78,7 +80,7 @@ Must-stories räcker för huvudproblemet: kunden ser status och beslut för sina
 | Could | M | UC-4 | 4 Lagrets detaljvy | [#21](https://github.com/Burra17/returspar/issues/21) |
 
 **Acceptanskriterier**
-- [ ] **Givet** ett lager med beslutet *Skrota* **när** jag godkänner **så** går lagret vidare till *Klar*.
+- [ ] **Givet** ett lager med beslutet *Skrota* **när** jag godkänner **så** går lagret vidare till *Skrotad*.
 - [ ] **Givet** ett lager med beslutet *Renovera* **när** jag försöker godkänna **så** nekas det (409).
 
 ### US-1.6: Markering av nytt
@@ -116,19 +118,23 @@ Must-stories räcker för huvudproblemet: kunden ser status och beslut för sina
 **Acceptanskriterier**
 - [ ] **Givet** en order med tre lager **när** jag bockar av alla tre och bekräftar **så** får de status *Mottagen* med tidpunkt och hamnar i arbetskön.
 - [ ] **Givet** en order med tre lager **när** jag bockar av två och bekräftar **så** får det tredje status *Saknas*.
+- [ ] **Givet** ett lager i paketet som inte står på ordern **när** jag lägger till det med lagertyp, storlek, serienummer och en kommentar **så** får det status *Mottagen*, och kunden ser det på ordern.
 - [ ] **Givet** en order som redan är mottagen **när** jag bekräftar igen **så** nekas det (409) och inget ändras.
 
 ### US-2.2: Registrera beslut
 
-**Som** tekniker **vill jag** registrera beslut och skadetyp med några klick **så att** jag kan gå vidare till nästa lager.
+**Som** tekniker **vill jag** registrera skadeklass, skadetyp och beslut med några klick **så att** jag kan gå vidare till nästa lager.
 
 | Prioritet | Storlek | Use case | Vy | Issue |
 |---|---|---|---|---|
 | Must | L | UC-3 | 8 Inspektion | [#25](https://github.com/Burra17/returspar/issues/25) |
 
 **Acceptanskriterier**
-- [ ] **Givet** ett mottaget lager **när** jag väljer *Starta* **så** får det status *Inspekteras* och jag blir ägare av inspektionen.
-- [ ] **Givet** en inspektion jag äger **när** jag väljer *Renovera* och sparar **så** får lagret status *Beslutad* med tidpunkt.
+- [ ] **Givet** ett mottaget lager **när** jag väljer *Starta* **så** blir jag ägare av lagret, och det visas under *Mina påbörjade*.
+- [ ] **Givet** ett lager jag äger **när** jag väljer skadeklass 1 eller 2 **så** föreslås *Renovera*, vid 3 *Reparera* och vid 4 *Skrota*.
+- [ ] **Givet** skadeklass 2 och det föreslagna beslutet **när** jag sparar **så** får lagret status *Inspekterad* med tidpunkt.
+- [ ] **Givet** skadeklass 4 **när** jag väljer *Renovera* utan motivering **så** visas "Skriv varför du avviker" och inget sparas. Med en motivering sparas beslutet.
+- [ ] **Givet** ett beslut utan skadeklass **när** jag sparar **så** visas "Välj skadeklass" och inget sparas.
 - [ ] **Givet** en inspektion **när** jag väljer *Skrota* utan skadetyp **så** visas "Välj minst en skadetyp" och inget sparas.
 - [ ] **Givet** en inspektion **när** jag skriver en intern kommentar och en kommentar till kunden **så** sparas båda, och bara den till kunden syns för kunden.
 
@@ -141,9 +147,9 @@ Must-stories räcker för huvudproblemet: kunden ser status och beslut för sina
 | Should | M | UC-3 | 8 Inspektion | [#26](https://github.com/Burra17/returspar/issues/26) |
 
 **Acceptanskriterier**
-- [ ] **Givet** ett lager *I arbete* med beslutet *Renovera* **när** jag ändrar till *Skrota* med en motivering **så** sparas det nya beslutet, och det gamla finns kvar i historiken.
+- [ ] **Givet** ett lager *Under arbete* med beslutet *Renovera* **när** jag ändrar till *Skrota* med en motivering **så** sparas det nya beslutet, och det gamla finns kvar i historiken.
 - [ ] **Givet** en ändring utan motivering **när** jag sparar **så** nekas den med ett felmeddelande.
-- [ ] **Givet** ett lager som är *Klart* **när** jag försöker ändra beslutet **så** nekas det (409).
+- [ ] **Givet** ett lager som är *Skickat tillbaka* eller *Skrotat* **när** jag försöker ändra beslutet **så** nekas det (409).
 
 ### US-2.4: Arbetskö
 
@@ -155,7 +161,7 @@ Must-stories räcker för huvudproblemet: kunden ser status och beslut för sina
 
 **Acceptanskriterier**
 - [ ] **Givet** tre mottagna lager **när** jag öppnar kön **så** visas de sorterade efter när de togs emot, äldst först, med antal dagar.
-- [ ] **Givet** att jag har en påbörjad inspektion **när** jag öppnar kön **så** visas den överst under *Mina påbörjade*.
+- [ ] **Givet** att jag äger ett lager utan beslut **när** jag öppnar kön **så** visas den överst under *Mina påbörjade*.
 - [ ] **Givet** att en kollega har en påbörjad inspektion **när** jag öppnar kön **så** visas den inte under *Mina påbörjade*.
 
 ### US-2.5: Foto vid inspektion
@@ -172,16 +178,17 @@ Must-stories räcker för huvudproblemet: kunden ser status och beslut för sina
 
 ### US-2.6: Flytta lagret genom stegen
 
-**Som** tekniker **vill jag** flytta lagret till *I arbete*, *Klar* och *Skickad* **så att** kunden ser var det är.
+**Som** tekniker **vill jag** flytta lagret till *Under arbete* och *Skickad tillbaka*, eller *Skrotad* **så att** kunden ser var det är.
 
 | Prioritet | Storlek | Use case | Vy | Issue |
 |---|---|---|---|---|
 | Must | S | UC-3 | 4 Lagrets detaljvy | [#29](https://github.com/Burra17/returspar/issues/29) |
 
 **Acceptanskriterier**
-- [ ] **Givet** ett lager med beslutet *Renovera* **när** jag väljer *Starta arbete* **så** får det status *I arbete* med tidpunkt.
-- [ ] **Givet** ett lager med beslutet *Skrota* **när** jag avslutar **så** får det status *Klar* utan att gå via *I arbete*.
-- [ ] **Givet** ett lager *Mottagen* **när** jag försöker sätta *Skickad* direkt **så** nekas det (409).
+- [ ] **Givet** ett *Inspekterat* lager med beslutet *Renovera* **när** jag väljer *Starta arbete* **så** får det status *Under arbete* med tidpunkt.
+- [ ] **Givet** ett lager *Under arbete* **när** jag väljer *Skicka tillbaka* **så** får det status *Skickad tillbaka* med tidpunkt.
+- [ ] **Givet** ett *Inspekterat* lager med beslutet *Skrota* **när** jag avslutar **så** får det status *Skrotad* utan att gå via *Under arbete*.
+- [ ] **Givet** ett lager *Mottagen* **när** jag försöker sätta *Skickad tillbaka* direkt **så** nekas det (409).
 
 ## Epic 3: Uppföljning för centret
 
@@ -195,6 +202,7 @@ Must-stories räcker för huvudproblemet: kunden ser status och beslut för sina
 
 **Acceptanskriterier**
 - [ ] **Givet** fem lager som beslutats de senaste 30 dagarna efter 1, 2, 3, 4 och 9 dagar **när** jag öppnar översikten **så** visas medianen 3 dagar.
+- [ ] **Givet** lager som skickats tillbaka under perioden **när** jag öppnar översikten **så** visas också medianen från mottaget till *Skickad tillbaka*, som ett andra tal.
 - [ ] **Givet** färre än tre beslut under perioden **när** jag öppnar översikten **så** visas "För lite data".
 - [ ] **Givet** att jag är inloggad som kund eller tekniker **när** jag anropar översikten **så** svarar API:t 403.
 
@@ -212,14 +220,19 @@ Must-stories räcker för huvudproblemet: kunden ser status och beslut för sina
 
 ### US-3.3: Materialbesparing
 
-**Som** centrumchef **vill jag** se hur många kilo stål renoveringen har sparat **så att** jag kan visa resultatet för ledningen.
+**Som** centrumchef **vill jag** se hur många kilo stål renoveringen har sparat per kund och månad **så att** centret kan använda siffran i rapporter och när säljarna pratar med kunder.
 
 | Prioritet | Storlek | Use case | Vy | Issue |
 |---|---|---|---|---|
-| Could | M | UC-5 | 6 Översikt | [#32](https://github.com/Burra17/returspar/issues/32) |
+| Should | M | UC-4, UC-5 | 6 Översikt, 2 Orderlista | [#32](https://github.com/Burra17/returspar/issues/32) |
+
+Kunden bad om besparingen i svar 6 och 8 i [02](02-kundfragor.md). Den är mätvärde 3 i [06](06-teknisk-plan.md).
 
 **Acceptanskriterier**
-- [ ] **Givet** en vikt per lagertyp **när** lager av den typen renoveras **så** räknas vikten med i besparingen för perioden.
+- [ ] **Givet** en lagertyp som väger 10 kg och två lager av den typen som renoverats i december **när** jag öppnar översikten **så** visas 14 kg sparat stål för den kunden i december (70 % av vikten per lager).
+- [ ] **Givet** lager med beslutet *Reparera* eller *Skrota* **när** besparingen räknas **så** räknas de inte med.
+- [ ] **Givet** ett lager vars beslut ändrats från *Renovera* till *Skrota* **när** besparingen räknas **så** räknas det inte med.
+- [ ] **Givet** att jag är inloggad som kund **när** jag öppnar orderlistan **så** ser jag mitt företags besparing i kilo, och inget om andra företag.
 
 ### US-3.4: Andel renoverade
 
@@ -231,6 +244,19 @@ Must-stories räcker för huvudproblemet: kunden ser status och beslut för sina
 
 **Acceptanskriterier**
 - [ ] **Givet** tio beslut under perioden varav sju *Renovera* **när** jag öppnar översikten **så** visas 70 %.
+
+### US-3.5: Flytta lager till annan tekniker
+
+**Som** centrumchef **vill jag** flytta ett lager till en annan tekniker **så att** inget lager fastnar när någon är sjuk eller har för mycket.
+
+| Prioritet | Storlek | Use case | Vy | Issue |
+|---|---|---|---|---|
+| Should | S | UC-5 | 6 Översikt | [#43](https://github.com/Burra17/returspar/issues/43) |
+
+**Acceptanskriterier**
+- [ ] **Givet** ett lager som ägs av tekniker A **när** jag flyttar det till tekniker B **så** blir B ägare, lagret visas under B:s *Mina påbörjade*, och flytten sparas i historiken.
+- [ ] **Givet** en användare som inte är tekniker **när** jag försöker flytta ett lager till den **så** nekas det (400).
+- [ ] **Givet** ett lager som är *Skickat tillbaka* eller *Skrotat* **när** jag försöker flytta det **så** nekas det (409).
 
 ## Epic 4: Konto och inloggning
 
@@ -307,7 +333,7 @@ Issue: [#39](https://github.com/Burra17/returspar/issues/39) · Use case: UC-3
 **Som** tekniker som gjort fel **vill jag** ändra beslutet efter att lagret är skickat **så att** ingen ser att jag bedömde fel.
 
 **Ska nekas:**
-- [ ] **Givet** ett lager *Klar* eller *Skickad* **när** jag skickar ett nytt beslut **så** svarar API:t 409.
+- [ ] **Givet** ett lager *Skickad tillbaka* eller *Skrotad* **när** jag skickar ett nytt beslut **så** svarar API:t 409.
 - [ ] **Givet** ett ändrat beslut **när** jag försöker ta bort den tidigare raden i historiken **så** finns ingen endpoint för det (405).
 
 Issue: [#40](https://github.com/Burra17/returspar/issues/40) · Use case: UC-3
@@ -317,7 +343,7 @@ Issue: [#40](https://github.com/Burra17/returspar/issues/40) · Use case: UC-3
 **Som** angripare med ett kundkonto **vill jag** skicka med `status`, `decision` eller `customerId` när jag skapar en order **så att** mina lager ser renoverade ut, eller hamnar hos ett annat företag.
 
 **Ska nekas:**
-- [ ] **Givet** att jag skickar en order med `status: "Klar"` och ett annat `customerId` **när** den sparas **så** får lagren status *Registrerad* och ordern hör till mitt företag. Extra fält ignoreras.
+- [ ] **Givet** att jag skickar en order med `status: "Skickad tillbaka"` och ett annat `customerId` **när** den sparas **så** får lagren status *Registrerad* och ordern hör till mitt företag. Extra fält ignoreras.
 - [ ] **Givet** att jag är kund **när** jag anropar teknikerns endpoint för beslut **så** svarar API:t 403.
 
 Issue: [#41](https://github.com/Burra17/returspar/issues/41) · Use case: UC-1
@@ -331,3 +357,13 @@ Issue: [#41](https://github.com/Burra17/returspar/issues/41) · Use case: UC-1
 - [ ] **Givet** fem fel lösenord i rad på samma konto **när** jag försöker igen med rätt lösenord **så** är kontot tillfälligt låst och svaret är detsamma som vid fel lösenord.
 
 Issue: [#42](https://github.com/Burra17/returspar/issues/42) · Use case: UC-6
+
+### MB-7: Ta en kollegas lager
+
+**Som** tekniker **vill jag** flytta en kollegas lager till mig själv **så att** jag får de enkla lagren och mina siffror ser bättre ut.
+
+**Ska nekas:**
+- [ ] **Givet** att jag är inloggad som tekniker **när** jag anropar `PUT /api/bearings/{id}/assignee` **så** svarar API:t 403 och ägaren är oförändrad.
+- [ ] **Givet** att jag är kund **när** jag anropar samma endpoint **så** svarar API:t 403.
+
+Issue: [#44](https://github.com/Burra17/returspar/issues/44) · Use case: UC-5

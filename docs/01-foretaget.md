@@ -73,7 +73,7 @@ samlade data för att visa resultatet och följa ledtiderna.
 
 ## Scope
 
-Kunden hade inte svarat på frågorna vid inlämningen, så scopet bygger på antagandena i [02 – Kundfrågor](02-kundfragor.md). Kundens godkännande av skrotning, foto vid inspektion och materialbesparing är medvetet Could (se [04](04-user-stories.md)).
+Scopet bygger på kundsvaren i [02 – Kundfrågor](02-kundfragor.md). Kundens godkännande av skrotning och foto vid inspektion är medvetet Could (se [04](04-user-stories.md)). Materialbesparingen var Could i Del A, men blev ett mätvärde (Should) när kunden svarade.
 
 ### Med
 

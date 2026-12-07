@@ -36,7 +36,7 @@ En rad per order med en sammanfattning ("3 klara · 1 skrotas · 2 insp") och en
 | 4 | Lagrets detaljvy | Kund, tekniker | Beslut och skäl överst, tidslinje över stegen under. Teknikern ser knappar för nästa steg. | – | Ram `4 Lagrets detaljvy` | [US-1.4](https://github.com/Burra17/returspar/issues/20), [US-2.6](https://github.com/Burra17/returspar/issues/29) |
 | 5 | Arbetskö | Tekniker | Mina påbörjade, sedan lager som väntar (äldst först) | [02](skisser/02-tekniker-ko.png) | Ram `5 Tekniker – Kö` | [US-2.4](https://github.com/Burra17/returspar/issues/27) |
 | 6 | Översikt | Centrumchef | Medianledtid, andel renoverade och lager som legat för länge | – | Ram `6 Chef – Översikt` | [US-3.1](https://github.com/Burra17/returspar/issues/30), [US-3.2](https://github.com/Burra17/returspar/issues/31), [US-3.4](https://github.com/Burra17/returspar/issues/33) |
-| 7 | Ny returorder | Kund | Referens, leveransdatum och en rad per lager (typ och serienummer) | – | Beskriven här, wireframe i Del B | [US-1.1](https://github.com/Burra17/returspar/issues/17) |
+| 7 | Ny returorder | Kund | Kontaktperson, frivillig referens och en rad per lager (typ, storlek och serienummer) | – | Beskriven här, wireframe i Del B | [US-1.1](https://github.com/Burra17/returspar/issues/17) |
 | 8 | Inspektion | Tekniker | Tre stora beslutsknappar, skadetyper som knappar, kommentar till kunden och intern kommentar | – | Ram `8 Tekniker – Inspektion` | [US-2.2](https://github.com/Burra17/returspar/issues/25), [US-2.3](https://github.com/Burra17/returspar/issues/26) |
 
 ## Flöden i prototypen
