@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Returspar.Api/Returspar.Api.csproj" />
+    <Project Path="src/Returspar.Application/Returspar.Application.csproj" />
+    <Project Path="src/Returspar.Domain/Returspar.Domain.csproj" />
+    <Project Path="src/Returspar.Infrastructure/Returspar.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Returspar.IntegrationTests/Returspar.IntegrationTests.csproj" />
+    <Project Path="tests/Returspar.UnitTests/Returspar.UnitTests.csproj" />
+  </Folder>
+</Solution>
