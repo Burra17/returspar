@@ -1,0 +1,8 @@
+# Alla textfiler lagras och checkas ut med LF, så att Prettier och dotnet format
+# ser samma radslut på Windows som i CI (Linux).
+* text=auto eol=lf
+
+# Binärfiler rörs inte
+*.png binary
+*.jpg binary
+*.ico binary
