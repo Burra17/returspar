@@ -21,10 +21,22 @@ public sealed class AuthService(UserManager<AppUser> users, TokenIssuer tokens, 
             return null;
         }
 
-        if (!await users.CheckPasswordAsync(user, request.Password))
+        // MB-6: ett låst konto ger samma svar som fel lösenord. Lösenordet kontrolleras ändå, så att
+        // svaret tar lika lång tid och ingen kan se att kontot finns och är låst.
+        var locked = await users.IsLockedOutAsync(user);
+        var passwordOk = await users.CheckPasswordAsync(user, request.Password);
+        if (locked)
         {
             return null;
         }
+
+        if (!passwordOk)
+        {
+            await users.AccessFailedAsync(user); // låser kontot vid det femte felet i rad
+            return null;
+        }
+
+        await users.ResetAccessFailedCountAsync(user);
 
         var refreshToken = await refreshTokens.IssueAsync(user.Id, cancellationToken);
         return await CreateResponseAsync(user, refreshToken);

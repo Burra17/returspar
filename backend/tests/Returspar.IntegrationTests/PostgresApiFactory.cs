@@ -10,7 +10,7 @@ namespace Returspar.IntegrationTests;
 
 // Startar en riktig Postgres i en container och pekar API:t mot den.
 // Samma databas som i drift, så att testerna inte blir gröna här och röda på Render.
-public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string FrontendOrigin = "http://localhost:8081";
 
@@ -31,6 +31,8 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
         builder.UseSetting("Seed:Password", SeedPassword);
         // En ny slumpad nyckel för varje testkörning, så att ingen nyckel behöver ligga i repot.
         builder.UseSetting("Jwt:Key", Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48)));
+        // Testerna loggar in många gånger från samma adress. Taket själv testas i RateLimitTests (MB-6).
+        builder.UseSetting("RateLimit:PermitLimit", "1000");
 
         builder.ConfigureTestServices(services =>
         {

@@ -87,6 +87,18 @@ describe('US-4.1 Logga in', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Fel e-post eller lösenord')
   })
 
+  it('for manga forsok visar att man ska vanta (MB-6)', async () => {
+    fakeApi({
+      '/api/auth/login': () =>
+        json({ status: 429, detail: 'För många försök. Vänta en minut och försök igen.' }, 429),
+    })
+    renderApp('/login')
+
+    await logIn()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('För många försök')
+  })
+
   it('fel fran servern efter godkand inloggning visar inte fel losenord', async () => {
     fakeApi({ '/api/auth/login': () => tokens('a', 'r'), '/api/auth/me': () => json({}, 500) })
     renderApp('/login')

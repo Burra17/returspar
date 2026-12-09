@@ -35,6 +35,12 @@ public static class DependencyInjection
                 options.Password.RequireUppercase = false;
                 options.Password.RequireNonAlphanumeric = false;
                 options.User.RequireUniqueEmail = true;
+
+                // MB-6: fem fel i rad låser kontot i 15 minuter, alltså högst 20 gissningar i timmen.
+                // Priset: den som vet en e-postadress kan låsa kontot en stund (docs/sakerhet).
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                options.Lockout.AllowedForNewUsers = true;
             })
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<RetursparDbContext>();

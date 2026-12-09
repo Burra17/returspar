@@ -173,10 +173,10 @@ Pilarna i API:t visar vilka projekt som refererar vilka. `Domain` refererar inge
 Samma grund som i vecka 4, Övning 1–13:
 
 - **Allt kräver inloggning** om det inte står `[AllowAnonymous]` (fallback-policy). En ny endpoint som någon glömmer att skydda är stängd från början.
-- **Lösenord** hashas med Identitys `PasswordHasher` (PBKDF2). Minst 12 tecken, inga krav på teckentyper. Lockout efter 5 fel.
+- **Lösenord** hashas med Identitys `PasswordHasher` (PBKDF2). Minst 12 tecken, inga krav på teckentyper. Lockout efter 5 fel i rad, i 15 minuter, med samma svar som fel lösenord.
 - **Access token** (JWT, HS256) lever 15 minuter och innehåller `sub`, `role` och kundens id. Signeringsnyckeln finns bara i user-secrets lokalt och i miljövariabler i drift, aldrig i repot.
 - **Refresh token**: 32 slumpade byte, bara hashen sparas. Varje användning byter ut den mot en ny. En redan använd token som dyker upp igen återkallar hela kedjan. Kedjan lever högst 7 dagar.
-- **Tak för inloggningsförsök**: 5 per minut och IP-adress på login, register och refresh, med `Retry-After`. I drift bakom en proxy krävs `ForwardedHeaders`, annars får alla samma IP.
+- **Tak för inloggningsförsök**: 5 per minut och IP-adress, separat för login och refresh, med `Retry-After` (appen har ingen registrering, kontona skapas av seedern). I drift bakom Renders proxy krävs `ForwardedHeaders` (`ForwardedHeaders__Enabled=true`), annars får alla samma IP.
 - **Statuskoder**: 401 när vi inte vet vem du är, 403 när rollen inte räcker, 404 för en annan kunds data (så att det inte läcker att den finns).
 - **CORS** bara för frontendens origin. Säkerhetsheaders (`nosniff`, `X-Frame-Options: DENY` med flera) på alla svar.
 - **Rollen sätts aldrig från requesten.** Nya kundanvändare blir alltid kund i det företag inbjudan gäller.
