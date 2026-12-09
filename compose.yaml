@@ -1,0 +1,42 @@
+# Startar hela Returspår lokalt: docker compose up --build
+# Lösenord läses från .env bredvid filen (se .env.example). .env checkas aldrig in.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: returspar
+      POSTGRES_USER: returspar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Sätt POSTGRES_PASSWORD i .env}
+    ports:
+      - "5433:5432" # 5433 på datorn, så att den inte krockar med en annan Postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U returspar -d returspar"]
+      interval: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    build: ./backend
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=returspar;Username=returspar;Password=${POSTGRES_PASSWORD}"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: "http://localhost:8080" # webbläsaren når API:t via datorn, inte via namnet api
+    ports:
+      - "8081:8080"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
