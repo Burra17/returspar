@@ -1,5 +1,9 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 using Testcontainers.PostgreSql;
 
 namespace Returspar.IntegrationTests;
@@ -13,6 +17,9 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
     // Lösenordet som seedern ger alla testkonton. Bara för testerna, aldrig samma som i drift.
     public const string SeedPassword = "testkonto-losenord-123";
 
+    // API:ts klocka. Testerna kan flytta den framåt med Clock.Advance i stället för att vänta.
+    public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
+
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
     public Task InitializeAsync() => _db.StartAsync();
@@ -24,6 +31,12 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
         builder.UseSetting("Seed:Password", SeedPassword);
         // En ny slumpad nyckel för varje testkörning, så att ingen nyckel behöver ligga i repot.
         builder.UseSetting("Jwt:Key", Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48)));
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Clock);
+        });
     }
 
     public new Task DisposeAsync() => _db.DisposeAsync().AsTask();
