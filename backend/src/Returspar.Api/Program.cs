@@ -1,4 +1,6 @@
+using Returspar.Api.Auth;
 using Returspar.Infrastructure;
+using Returspar.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -6,6 +8,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddJwtAuthentication();
 
 // Bara frontendens egen adress får anropa API:t från webbläsaren.
 // localhost:8081 i compose, Renders adress för frontenden i drift.
@@ -19,21 +22,31 @@ var app = builder.Build();
 // Migreringar körs när API:t startar. Render kör bara en instans på gratisnivån,
 // så två instanser kan inte migrera samtidigt.
 app.Services.MigrateDatabase();
+await app.Services.SeedTestAccountsAsync(app.Configuration);
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
+}
+else
+{
+    // Inga stacktraces i drift, bara ProblemDetails.
+    app.UseExceptionHandler();
 }
 
+// Fel utan egen kropp, till exempel 401 och 403 från inloggningsskyddet, får en ProblemDetails-kropp.
+app.UseStatusCodePages();
+
 app.UseCors();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
-// Used by Docker, the hosting platform and the CD pipeline to see that the API is up.
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+// Används av Docker, Render och CD för att se att API:t är uppe.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
 app.Run();
 
-// Lets WebApplicationFactory<Program> in the integration tests find the entry point.
+// Låter WebApplicationFactory<Program> i integrationstesterna hitta startpunkten.
 public partial class Program;

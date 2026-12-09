@@ -23,6 +23,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: "Host=db;Port=5432;Database=returspar;Username=returspar;Password=${POSTGRES_PASSWORD}"
       Frontend__Origin: "http://localhost:8081"
+      Jwt__Key: ${JWT_KEY:?Sätt JWT_KEY i .env}
+      Seed__Password: ${SEED_PASSWORD:?Sätt SEED_PASSWORD i .env}
     ports:
       - "8080:8080"
     depends_on:

@@ -23,12 +23,26 @@ Spårning av begagnade industrilager som skickas in för renovering. Kunden skic
 
 ## Del B: Bygg och leverera
 
+### Testkonton
+
+Påhittade konton för att prova den driftsatta appen. Alla har lösenordet **`Returspar-demo-2026`**.
+
+| E-post | Roll | Kundföretag | Startvy |
+|---|---|---|---|
+| `kund@nordverk.example` | Kund | Nordverk AB | Mina ordrar |
+| `kund@bergsbruk.example` | Kund | Bergsbruket AB | Mina ordrar |
+| `tekniker1@returspar.example` | Tekniker | – | Arbetskö |
+| `tekniker2@returspar.example` | Tekniker | – | Arbetskö |
+| `chef@returspar.example` | Centrumchef | – | Översikt |
+
+Kontona skapas när API:t startar, om de saknas. Lösenordet kommer från `Seed:Password` (miljövariabeln `Seed__Password` på Render, `SEED_PASSWORD` i `.env` lokalt). API:t sover efter 15 minuter, så första inloggningen kan ta upp till en minut.
+
 ### Kör lokalt med Docker
 
 Kräver Docker Desktop. Allt startar med ett kommando:
 
 ```powershell
-Copy-Item .env.example .env   # fyll i POSTGRES_PASSWORD i .env
+Copy-Item .env.example .env   # fyll i POSTGRES_PASSWORD, JWT_KEY och SEED_PASSWORD i .env
 docker compose up --build
 ```
 
@@ -48,6 +62,8 @@ Starta bara databasen i compose och kör API och frontend direkt:
 ```powershell
 docker compose up -d db
 dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5433;Database=returspar;Username=returspar;Password=<samma som i .env>" --project backend/src/Returspar.Api
+dotnet user-secrets set "Jwt:Key" "<minst 32 slumpade byte>" --project backend/src/Returspar.Api
+dotnet user-secrets set "Seed:Password" "<minst 12 tecken>" --project backend/src/Returspar.Api
 dotnet run --project backend/src/Returspar.Api
 ```
 
@@ -72,6 +88,6 @@ Testnamn skrivs på svenska utan å, ä och ö, så att de matchar acceptanskrit
 
 - **Hur:** [`render.yaml`](render.yaml) beskriver båda tjänsterna. Merge till `main` kör CI, och när `CI OK` är grön anropar jobbet `deploy` Renders deploy hooks med commitens sha. Render driftsätter aldrig på egen hand.
 - **Migreringar:** API:t kör `Database.Migrate()` när det startar. Gratisnivån har bara en instans, så två migreringar kan inte krocka.
-- **Hemligheter:** kopplingssträngen till Neon finns bara i Renders miljövariabler, och deploy hooks bara i GitHub Secrets (`RENDER_DEPLOY_HOOK_API`, `RENDER_DEPLOY_HOOK_WEB`).
+- **Hemligheter:** kopplingssträngen till Neon och `Jwt__Key` (slumpad av Render) finns bara i Renders miljövariabler, och deploy hooks bara i GitHub Secrets (`RENDER_DEPLOY_HOOK_API`, `RENDER_DEPLOY_HOOK_WEB`).
 - **Varför Postgres och inte SQL Server:** Renders gratisnivå har 512 MB minne, och SQL Server kräver 2 GB. Läraren godkände Postgres för Del B.
 - **Obs:** API:t somnar efter 15 minuter utan trafik. Första anropet efter det tar 30–60 sekunder. Frontenden sover aldrig.

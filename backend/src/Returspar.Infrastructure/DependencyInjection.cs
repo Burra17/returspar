@@ -1,6 +1,11 @@
+using System.Text;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Returspar.Application.Auth;
+using Returspar.Infrastructure.Auth;
 using Returspar.Infrastructure.Persistence;
 
 namespace Returspar.Infrastructure;
@@ -16,6 +21,33 @@ public static class DependencyInjection
         // Retry tar hand om korta avbrott, till exempel när Neon vaknar efter att ha sovit.
         services.AddDbContext<RetursparDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure()));
+
+        services.TryAddSingleton(TimeProvider.System);
+
+        // Användare och roller i databasen, med hashade lösenord (PBKDF2).
+        services
+            .AddIdentityCore<AppUser>(options =>
+            {
+                // Längd slår teckenregler (OWASP, NIST 800-63B): en lång lösenfras är starkare än "Lösenord1!".
+                options.Password.RequiredLength = 12;
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
+                options.User.RequireUniqueEmail = true;
+            })
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<RetursparDbContext>();
+
+        // Utan en riktig nyckel vägrar appen starta. Ett tydligt fel är bättre än en app utan skydd.
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .Validate(o => Encoding.UTF8.GetByteCount(o.Key) >= JwtOptions.MinimumKeyBytes,
+                $"Jwt:Key saknas eller är kortare än {JwtOptions.MinimumKeyBytes} byte.")
+            .ValidateOnStart();
+
+        services.AddSingleton<TokenIssuer>();
+        services.AddScoped<IAuthService, AuthService>();
 
         return services;
     }
