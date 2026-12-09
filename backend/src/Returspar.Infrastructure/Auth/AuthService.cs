@@ -1,0 +1,46 @@
+using Microsoft.AspNetCore.Identity;
+using Returspar.Application.Auth;
+
+namespace Returspar.Infrastructure.Auth;
+
+public sealed class AuthService(UserManager<AppUser> users, TokenIssuer tokens) : IAuthService
+{
+    // En hash som aldrig matchar. Okänd e-post kontrolleras mot den, så att båda vägarna tar lika lång tid.
+    private static readonly string DummyHash = new PasswordHasher<AppUser>().HashPassword(new AppUser(), "ingen-anvandare");
+
+    public async Task<LoginResponse?> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    {
+        var user = await users.FindByEmailAsync(request.Email);
+
+        // Okänd e-post och fel lösenord ger samma svar (null) efter lika lång tid,
+        // så att ingen kan ta reda på vilka konton som finns.
+        if (user is null)
+        {
+            users.PasswordHasher.VerifyHashedPassword(new AppUser(), DummyHash, request.Password);
+            return null;
+        }
+
+        if (!await users.CheckPasswordAsync(user, request.Password))
+        {
+            return null;
+        }
+
+        var role = await GetRoleAsync(user);
+        var (accessToken, expiresAt) = tokens.CreateToken(user.Id, role, user.CustomerId);
+        return new LoginResponse(accessToken, expiresAt);
+    }
+
+    public async Task<CurrentUserResponse?> GetCurrentUserAsync(string userId, CancellationToken cancellationToken)
+    {
+        var user = await users.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return null;
+        }
+
+        return new CurrentUserResponse(user.Id, user.Email!, await GetRoleAsync(user), user.CustomerId);
+    }
+
+    // Varje användare har exakt en roll i Returspår.
+    private async Task<string> GetRoleAsync(AppUser user) => (await users.GetRolesAsync(user)).Single();
+}

@@ -20,6 +20,10 @@ services:
         sync: false
       - key: Frontend__Origin # frontendens adress på Render, för CORS
         sync: false
+      - key: Jwt__Key # signerar access tokens, slumpas av Render
+        generateValue: true
+      - key: Seed__Password # lösenordet för testkontona, står i README
+        sync: false
 
   # React-appen, byggd av Render och serverad som statiska filer
   - type: web

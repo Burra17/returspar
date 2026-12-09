@@ -58,5 +58,29 @@ public class LoginTests(PostgresApiFactory factory) : IClassFixture<PostgresApiF
         var response = await client.GetAsync("/api/auth/me");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        // Alla fel ska följa ProblemDetails (docs/06), även när det är ramverket som nekar.
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(401, problem.GetProperty("status").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("kund@nordverk.example", true)]
+    [InlineData("tekniker1@returspar.example", false)]
+    public async Task Bara_kunder_har_ett_kundforetag(string email, bool hasCustomer)
+    {
+        var client = factory.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login",
+            new { email, password = PostgresApiFactory.SeedPassword });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var tokens = await login.Content.ReadFromJsonAsync<JsonElement>();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", tokens.GetProperty("accessToken").GetString());
+
+        var me = await client.GetAsync("/api/auth/me");
+
+        Assert.Equal(HttpStatusCode.OK, me.StatusCode);
+        var user = await me.Content.ReadFromJsonAsync<JsonElement>();
+        var customerId = user.GetProperty("customerId");
+        Assert.Equal(hasCustomer, customerId.ValueKind == JsonValueKind.Number);
     }
 }
