@@ -24,6 +24,8 @@ services:
         generateValue: true
       - key: Seed__Password # lösenordet för testkontona, står i README
         sync: false
+      - key: ForwardedHeaders__Enabled # API:t ligger bakom Renders proxy: taket räknas per användarens IP (MB-6)
+        value: "true"
 
   # React-appen, byggd av Render och serverad som statiska filer
   - type: web

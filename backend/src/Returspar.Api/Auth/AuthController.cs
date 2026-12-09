@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Returspar.Application.Auth;
 using Returspar.Infrastructure.Auth;
 
@@ -14,6 +15,7 @@ public sealed class AuthController(IAuthService auth) : ControllerBase
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitSetup.LoginPolicy)]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
     {
         var response = await auth.LoginAsync(request, cancellationToken);
@@ -28,6 +30,7 @@ public sealed class AuthController(IAuthService auth) : ControllerBase
     // US-4.2: byter refresh token mot ett nytt par. Anonym, eftersom access token kan ha gått ut.
     [HttpPost("refresh")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitSetup.RefreshPolicy)]
     public async Task<ActionResult<LoginResponse>> Refresh(RefreshTokenRequest request, CancellationToken cancellationToken)
     {
         var response = await auth.RefreshAsync(request, cancellationToken);
