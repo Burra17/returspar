@@ -32,8 +32,7 @@ public class RefreshTokenTests(PostgresApiFactory factory) : IClassFixture<Postg
         var (_, firstRefreshToken) = await LogInAsync();
         var first = await RefreshAsync(firstRefreshToken);
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-        var secondRefreshToken = (await first.Content.ReadFromJsonAsync<JsonElement>())
-            .GetProperty("refreshToken").GetString()!;
+        var secondRefreshToken = await ReadRefreshTokenAsync(first);
 
         var reuse = await RefreshAsync(firstRefreshToken);
 
@@ -50,8 +49,7 @@ public class RefreshTokenTests(PostgresApiFactory factory) : IClassFixture<Postg
         factory.Clock.Advance(TimeSpan.FromDays(6));
         var afterSixDays = await RefreshAsync(refreshToken);
         Assert.Equal(HttpStatusCode.OK, afterSixDays.StatusCode);
-        var newRefreshToken = (await afterSixDays.Content.ReadFromJsonAsync<JsonElement>())
-            .GetProperty("refreshToken").GetString()!;
+        var newRefreshToken = await ReadRefreshTokenAsync(afterSixDays);
 
         // Kedjan räknas från inloggningen, inte från senaste förnyelsen.
         factory.Clock.Advance(TimeSpan.FromDays(2));
@@ -66,6 +64,9 @@ public class RefreshTokenTests(PostgresApiFactory factory) : IClassFixture<Postg
         var response = await RefreshAsync("finns-inte");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        // Svaret kommer från förnyelsen och inte från inloggningsskyddet, som också svarar 401.
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Logga in igen", problem.GetProperty("detail").GetString());
     }
 
     private async Task<(string AccessToken, string RefreshToken)> LogInAsync()
@@ -79,6 +80,9 @@ public class RefreshTokenTests(PostgresApiFactory factory) : IClassFixture<Postg
 
     private Task<HttpResponseMessage> RefreshAsync(string refreshToken) =>
         factory.CreateClient().PostAsJsonAsync("/api/auth/refresh", new { refreshToken });
+
+    private static async Task<string> ReadRefreshTokenAsync(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("refreshToken").GetString()!;
 
     private Task<HttpResponseMessage> GetMeAsync(string accessToken)
     {

@@ -3,7 +3,8 @@ using Returspar.Application.Auth;
 
 namespace Returspar.Infrastructure.Auth;
 
-public sealed class AuthService(UserManager<AppUser> users, TokenIssuer tokens) : IAuthService
+public sealed class AuthService(UserManager<AppUser> users, TokenIssuer tokens, RefreshTokenService refreshTokens)
+    : IAuthService
 {
     // En hash som aldrig matchar. Okänd e-post kontrolleras mot den, så att båda vägarna tar lika lång tid.
     private static readonly string DummyHash = new PasswordHasher<AppUser>().HashPassword(new AppUser(), "ingen-anvandare");
@@ -25,9 +26,30 @@ public sealed class AuthService(UserManager<AppUser> users, TokenIssuer tokens) 
             return null;
         }
 
+        var refreshToken = await refreshTokens.IssueAsync(user.Id, cancellationToken);
+        return await CreateResponseAsync(user, refreshToken);
+    }
+
+    public async Task<LoginResponse?> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken)
+    {
+        var rotated = await refreshTokens.RotateAsync(request.RefreshToken, cancellationToken);
+        if (rotated is null)
+        {
+            return null;
+        }
+
+        var (userId, refreshToken) = rotated.Value;
+        var user = await users.FindByIdAsync(userId);
+
+        // Rollen läses från databasen vid varje förnyelse, så en ändrad roll gäller senast efter 15 minuter.
+        return user is null ? null : await CreateResponseAsync(user, refreshToken);
+    }
+
+    private async Task<LoginResponse> CreateResponseAsync(AppUser user, string refreshToken)
+    {
         var role = await GetRoleAsync(user);
         var (accessToken, expiresAt) = tokens.CreateToken(user.Id, role, user.CustomerId);
-        return new LoginResponse(accessToken, expiresAt);
+        return new LoginResponse(accessToken, expiresAt, refreshToken);
     }
 
     public async Task<CurrentUserResponse?> GetCurrentUserAsync(string userId, CancellationToken cancellationToken)

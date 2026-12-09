@@ -1,23 +1,88 @@
-import { useState, type ReactNode } from 'react'
-import { apiFetch } from '../api/client'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ApiError, apiFetch } from '../api/client'
 import { AuthContext, type CurrentUser, type Session } from './auth'
+import { refreshTokenStore } from './refreshTokenStore'
 
-type LoginResponse = { accessToken: string; expiresAt: string }
+type TokenResponse = { accessToken: string; expiresAt: string; refreshToken: string }
 
-// Access token ligger bara i minnet (docs/06). Ett skript som injiceras på sidan kan inte läsa den ur
-// localStorage, och den försvinner när fliken stängs. Förnyelse kommer med US-4.2.
+// Håller inloggningen. Access token (15 minuter) ligger bara i minnet, refresh token i sessionStorage.
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
+  const [restoring, setRestoring] = useState(() => refreshTokenStore.get() !== null)
+  const accessToken = useRef<string | null>(null)
+  const refreshing = useRef<Promise<string | null> | null>(null)
+
+  function saveTokens(tokens: TokenResponse) {
+    accessToken.current = tokens.accessToken
+    refreshTokenStore.set(tokens.refreshToken)
+  }
+
+  function logOutLocally() {
+    accessToken.current = null
+    refreshTokenStore.clear()
+    setSession(null)
+  }
+
+  // Byter refresh token mot ett nytt par. Alla som behöver en ny token samtidigt väntar på SAMMA
+  // förnyelse: två förnyelser med samma token räknas av API:t som återanvändning, och då återkallas
+  // hela kedjan och användaren loggas ut. Null betyder att inloggningen inte går att förnya.
+  function refreshAccessToken() {
+    refreshing.current ??= (async () => {
+      const stored = refreshTokenStore.get()
+      if (!stored) return null
+      try {
+        saveTokens(
+          await apiFetch<TokenResponse>('/api/auth/refresh', {
+            method: 'POST',
+            body: { refreshToken: stored },
+          }),
+        )
+        return accessToken.current
+      } catch (error) {
+        // 401: kedjan är slut, återkallad eller okänd. Andra fel (nätverket) behåller token till nästa försök.
+        if (error instanceof ApiError && error.status === 401) {
+          logOutLocally()
+          return null
+        }
+        throw error
+      } finally {
+        refreshing.current = null
+      }
+    })()
+    return refreshing.current
+  }
+
+  async function authFetch<T>(path: string, options: { method?: string; body?: unknown } = {}) {
+    try {
+      return await apiFetch<T>(path, { ...options, token: accessToken.current ?? undefined })
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) throw error
+      const fresh = await refreshAccessToken()
+      if (!fresh) throw error
+      return apiFetch<T>(path, { ...options, token: fresh })
+    }
+  }
 
   async function logIn(email: string, password: string) {
-    const { accessToken } = await apiFetch<LoginResponse>('/api/auth/login', {
-      method: 'POST',
-      body: { email, password },
-    })
-    const user = await apiFetch<CurrentUser>('/api/auth/me', { token: accessToken })
-    setSession({ user, accessToken })
+    saveTokens(
+      await apiFetch<TokenResponse>('/api/auth/login', { method: 'POST', body: { email, password } }),
+    )
+    const user = await authFetch<CurrentUser>('/api/auth/me')
+    setSession({ user })
     return user
   }
 
-  return <AuthContext value={{ session, logIn }}>{children}</AuthContext>
+  // Efter en omladdning: förnya den sparade inloggningen i stället för att visa inloggningssidan.
+  useEffect(() => {
+    if (!restoring) return
+    refreshAccessToken()
+      .then((token) => (token ? authFetch<CurrentUser>('/api/auth/me') : null))
+      .then((user) => setSession(user ? { user } : null))
+      .catch(() => setSession(null))
+      .finally(() => setRestoring(false))
+    // Körs bara när appen startar. Funktionerna ovan läser refs, inte state, så de blir aldrig inaktuella.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return <AuthContext value={{ session, restoring, logIn, authFetch }}>{children}</AuthContext>
 }

@@ -47,6 +47,7 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton<TokenIssuer>();
+        services.AddScoped<RefreshTokenService>();
         services.AddScoped<IAuthService, AuthService>();
 
         return services;

@@ -2,7 +2,10 @@ namespace Returspar.Application.Auth;
 
 public sealed record LoginRequest(string Email, string Password);
 
-public sealed record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt);
+public sealed record RefreshRequest(string RefreshToken);
+
+// Access token (15 minuter) och refresh token (byts vid varje förnyelse, kedjan lever högst 7 dagar).
+public sealed record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt, string RefreshToken);
 
 public sealed record CurrentUserResponse(string Id, string Email, string Role, int? CustomerId);
 
@@ -11,6 +14,9 @@ public interface IAuthService
 {
     // Null när e-post eller lösenord är fel. Anroparen får inte veta vilket av dem.
     Task<LoginResponse?> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
+
+    // Null när refresh token är okänd, utgången, återkallad eller redan använd.
+    Task<LoginResponse?> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken);
 
     Task<CurrentUserResponse?> GetCurrentUserAsync(string userId, CancellationToken cancellationToken);
 }

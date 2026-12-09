@@ -25,6 +25,20 @@ public sealed class AuthController(IAuthService auth) : ControllerBase
         return Ok(response);
     }
 
+    // US-4.2: byter refresh token mot ett nytt par. Anonym, eftersom access token kan ha gått ut.
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    public async Task<ActionResult<LoginResponse>> Refresh(RefreshRequest request, CancellationToken cancellationToken)
+    {
+        var response = await auth.RefreshAsync(request, cancellationToken);
+        if (response is null)
+        {
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, detail: "Logga in igen");
+        }
+
+        return Ok(response);
+    }
+
     // Vem token tillhör. Id kommer från den verifierade token (sub), aldrig från requesten.
     [HttpGet("me")]
     public async Task<ActionResult<CurrentUserResponse>> Me(CancellationToken cancellationToken)
