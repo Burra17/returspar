@@ -23,4 +23,20 @@ Spårning av begagnade industrilager som skickas in för renovering. Kunden skic
 
 ## Del B: Bygg och leverera
 
-_Kommer vecka 50._
+### Kör lokalt med Docker
+
+Kräver Docker Desktop. Allt startar med ett kommando:
+
+```powershell
+Copy-Item .env.example .env   # fyll i POSTGRES_PASSWORD i .env
+docker compose up --build
+```
+
+| Tjänst | Adress | Vad |
+|---|---|---|
+| web | http://localhost:8081 | React-appen (nginx) |
+| api | http://localhost:8080/health | .NET-API:t |
+| db | localhost:5433 | Postgres 17, data sparas i volymen `pgdata` |
+
+API:t väntar tills databasen svarar på `pg_isready` (healthcheck) innan det startar.
+`docker compose down` stoppar allt, och `docker compose down -v` raderar även databasens data.
