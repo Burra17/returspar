@@ -22,6 +22,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: "Host=db;Port=5432;Database=returspar;Username=returspar;Password=${POSTGRES_PASSWORD}"
+      Frontend__Origin: "http://localhost:8081"
     ports:
       - "8080:8080"
     depends_on:
