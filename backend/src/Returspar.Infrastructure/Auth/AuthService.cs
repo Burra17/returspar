@@ -30,7 +30,7 @@ public sealed class AuthService(UserManager<AppUser> users, TokenIssuer tokens, 
         return await CreateResponseAsync(user, refreshToken);
     }
 
-    public async Task<LoginResponse?> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken)
+    public async Task<LoginResponse?> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken)
     {
         var rotated = await refreshTokens.RotateAsync(request.RefreshToken, cancellationToken);
         if (rotated is null)
@@ -44,6 +44,9 @@ public sealed class AuthService(UserManager<AppUser> users, TokenIssuer tokens, 
         // Rollen läses från databasen vid varje förnyelse, så en ändrad roll gäller senast efter 15 minuter.
         return user is null ? null : await CreateResponseAsync(user, refreshToken);
     }
+
+    public Task LogoutAsync(RefreshTokenRequest request, CancellationToken cancellationToken) =>
+        refreshTokens.RevokeAsync(request.RefreshToken, cancellationToken);
 
     private async Task<LoginResponse> CreateResponseAsync(AppUser user, string refreshToken)
     {

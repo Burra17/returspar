@@ -32,5 +32,7 @@ export async function apiFetch<T>(
     throw new ApiError(response.status, problem?.detail ?? undefined)
   }
 
+  // 204 No Content har ingen body att läsa.
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }

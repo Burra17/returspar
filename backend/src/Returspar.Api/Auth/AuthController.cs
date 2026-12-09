@@ -28,7 +28,7 @@ public sealed class AuthController(IAuthService auth) : ControllerBase
     // US-4.2: byter refresh token mot ett nytt par. Anonym, eftersom access token kan ha gått ut.
     [HttpPost("refresh")]
     [AllowAnonymous]
-    public async Task<ActionResult<LoginResponse>> Refresh(RefreshRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<LoginResponse>> Refresh(RefreshTokenRequest request, CancellationToken cancellationToken)
     {
         var response = await auth.RefreshAsync(request, cancellationToken);
         if (response is null)
@@ -37,6 +37,16 @@ public sealed class AuthController(IAuthService auth) : ControllerBase
         }
 
         return Ok(response);
+    }
+
+    // US-4.3: återkallar kedjan. Anonym, så att utloggning fungerar även när access token har gått ut.
+    // Alltid 204, även för en okänd token, så att ingen kan pröva vilka tokens som finns.
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Logout(RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        await auth.LogoutAsync(request, cancellationToken);
+        return NoContent();
     }
 
     // Vem token tillhör. Id kommer från den verifierade token (sub), aldrig från requesten.

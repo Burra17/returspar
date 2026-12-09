@@ -38,8 +38,11 @@ function fakeApi(handlers: Record<string, Handler>) {
     return path ? handlers[path](init) : new Response(null, { status: 404 })
   })
   vi.stubGlobal('fetch', fetchMock)
+  const callsTo = (path: string) => fetchMock.mock.calls.filter(([url]) => url.endsWith(path))
   return {
-    callsTo: (path: string) => fetchMock.mock.calls.filter(([url]) => url.endsWith(path)).length,
+    callsTo: (path: string) => callsTo(path).length,
+    // Det som skickades i body vid första anropet till adressen.
+    bodySentTo: (path: string) => JSON.parse(String(callsTo(path)[0]?.[1]?.body)),
   }
 }
 
@@ -138,6 +141,53 @@ describe('US-4.2 Forbli inloggad', () => {
 
     renderApp('/ordrar')
 
+    expect(await screen.findByRole('button', { name: 'Logga in' })).toBeInTheDocument()
+    expect(sessionStorage.getItem(REFRESH_KEY)).toBeNull()
+  })
+})
+
+describe('US-4.3 Logga ut', () => {
+  it('inloggad ser sin e-post och en knapp for att logga ut', async () => {
+    fakeApi({ '/api/auth/login': () => tokens('a', 'r'), '/api/auth/me': () => user() })
+    renderApp('/login')
+
+    await logIn()
+
+    expect(await screen.findByRole('button', { name: 'Logga ut' })).toBeInTheDocument()
+    expect(screen.getByText('x@example')).toBeInTheDocument()
+    expect(screen.getByText('Kund')).toBeInTheDocument()
+  })
+
+  it('utloggning skickar till inloggningen och aterkallar token pa servern', async () => {
+    const api = fakeApi({
+      '/api/auth/login': () => tokens('a', 'min-refresh'),
+      '/api/auth/me': () => user(),
+      '/api/auth/logout': () => new Response(null, { status: 204 }),
+    })
+    renderApp('/login')
+    await logIn()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Logga ut' }))
+
+    expect(await screen.findByRole('button', { name: 'Logga in' })).toBeInTheDocument()
+    expect(sessionStorage.getItem(REFRESH_KEY)).toBeNull()
+    expect(api.bodySentTo('/api/auth/logout')).toEqual({ refreshToken: 'min-refresh' })
+  })
+
+  it('utloggning fungerar aven nar servern inte svarar', async () => {
+    fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user(),
+      '/api/auth/logout': () => {
+        throw new TypeError('Failed to fetch')
+      },
+    })
+    renderApp('/login')
+    await logIn()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Logga ut' }))
+
+    // En delad surfplatta ska aldrig stå kvar inloggad för att API:t sover.
     expect(await screen.findByRole('button', { name: 'Logga in' })).toBeInTheDocument()
     expect(sessionStorage.getItem(REFRESH_KEY)).toBeNull()
   })

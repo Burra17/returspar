@@ -18,6 +18,8 @@ export type AuthContextValue = {
   // Sant medan appen försöker förnya en sparad inloggning efter en omladdning (US-4.2).
   restoring: boolean
   logIn: (email: string, password: string) => Promise<CurrentUser>
+  // Loggar ut direkt i webbläsaren och ber API:t återkalla kedjan, utan att vänta på svaret (US-4.3).
+  logOut: () => void
   // Anrop mot API:t med access token. Vid 401 förnyas token en gång och anropet görs om.
   authFetch: <T>(path: string, options?: { method?: string; body?: unknown }) => Promise<T>
 }
