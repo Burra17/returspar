@@ -155,6 +155,7 @@ describe('US-4.3 Logga ut', () => {
 
     expect(await screen.findByRole('button', { name: 'Logga ut' })).toBeInTheDocument()
     expect(screen.getByText('x@example')).toBeInTheDocument()
+    expect(screen.getByText('Kund')).toBeInTheDocument()
   })
 
   it('utloggning skickar till inloggningen och aterkallar token pa servern', async () => {
