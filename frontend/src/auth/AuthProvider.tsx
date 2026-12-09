@@ -5,6 +5,8 @@ import { refreshTokenStore } from './refreshTokenStore'
 
 type TokenResponse = { accessToken: string; expiresAt: string; refreshToken: string }
 
+const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401
+
 // Håller inloggningen. Access token (15 minuter) ligger bara i minnet, refresh token i sessionStorage.
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -27,36 +29,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // förnyelse: två förnyelser med samma token räknas av API:t som återanvändning, och då återkallas
   // hela kedjan och användaren loggas ut. Null betyder att inloggningen inte går att förnya.
   function refreshAccessToken() {
-    refreshing.current ??= (async () => {
-      const stored = refreshTokenStore.get()
-      if (!stored) return null
-      try {
-        saveTokens(
-          await apiFetch<TokenResponse>('/api/auth/refresh', {
-            method: 'POST',
-            body: { refreshToken: stored },
-          }),
-        )
-        return accessToken.current
-      } catch (error) {
-        // 401: kedjan är slut, återkallad eller okänd. Andra fel (nätverket) behåller token till nästa försök.
-        if (error instanceof ApiError && error.status === 401) {
-          logOutLocally()
-          return null
-        }
-        throw error
-      } finally {
-        refreshing.current = null
-      }
-    })()
+    const stored = refreshTokenStore.get()
+    if (!stored) return Promise.resolve(null)
+
+    // Ref:en nollställs först när löftet är klart. (Ett finally inuti funktionen kunde köras innan
+    // löftet ens sparats i ref:en, och då blev ett gammalt löfte kvar för alltid.)
+    refreshing.current ??= renewWith(stored).finally(() => {
+      refreshing.current = null
+    })
     return refreshing.current
+  }
+
+  async function renewWith(refreshToken: string) {
+    try {
+      saveTokens(
+        await apiFetch<TokenResponse>('/api/auth/refresh', { method: 'POST', body: { refreshToken } }),
+      )
+      return accessToken.current
+    } catch (error) {
+      // 401: kedjan är slut, återkallad eller okänd. Andra fel (nätverket) behåller token till nästa försök.
+      if (isUnauthorized(error)) {
+        logOutLocally()
+        return null
+      }
+      throw error
+    }
   }
 
   async function authFetch<T>(path: string, options: { method?: string; body?: unknown } = {}) {
     try {
       return await apiFetch<T>(path, { ...options, token: accessToken.current ?? undefined })
     } catch (error) {
-      if (!(error instanceof ApiError && error.status === 401)) throw error
+      if (!isUnauthorized(error)) throw error
       const fresh = await refreshAccessToken()
       if (!fresh) throw error
       return apiFetch<T>(path, { ...options, token: fresh })
@@ -67,9 +71,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveTokens(
       await apiFetch<TokenResponse>('/api/auth/login', { method: 'POST', body: { email, password } }),
     )
-    const user = await authFetch<CurrentUser>('/api/auth/me')
-    setSession({ user })
-    return user
+    try {
+      const user = await authFetch<CurrentUser>('/api/auth/me')
+      setSession({ user })
+      return user
+    } catch (error) {
+      // Inloggningen blev inte klar. Ingen token får ligga kvar och logga in tyst vid nästa omladdning.
+      logOutLocally()
+      throw error
+    }
   }
 
   // Efter en omladdning: förnya den sparade inloggningen i stället för att visa inloggningssidan.

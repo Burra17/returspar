@@ -32,7 +32,17 @@ public sealed class RefreshTokenService(RetursparDbContext db, TimeProvider time
         }
 
         var now = time.GetUtcNow();
-        if (token.UsedAt is not null)
+        if (now >= token.ExpiresAt || await IsFamilyRevokedAsync(token.FamilyId, cancellationToken))
+        {
+            return null;
+        }
+
+        // Markera som använd i ETT villkorat UPDATE i databasen. Kommer två anrop med samma token samtidigt
+        // hinner båda läsa den som oanvänd ovan, men bara ett av dem kan ändra raden här.
+        var claimed = await db.RefreshTokens
+            .Where(t => t.Id == token.Id && t.UsedAt == null)
+            .ExecuteUpdateAsync(t => t.SetProperty(x => x.UsedAt, now), cancellationToken);
+        if (claimed == 0)
         {
             // Någon har en kopia av en token som redan bytts. Vi kan inte skilja tjuven från användaren,
             // så hela kedjan dör och båda måste logga in med lösenord igen.
@@ -40,12 +50,6 @@ public sealed class RefreshTokenService(RetursparDbContext db, TimeProvider time
             return null;
         }
 
-        if (token.RevokedAt is not null || now >= token.ExpiresAt)
-        {
-            return null;
-        }
-
-        token.UsedAt = now;
         var next = Add(token.UserId, token.FamilyId, token.ExpiresAt);
         await db.SaveChangesAsync(cancellationToken);
         return (token.UserId, next);
@@ -72,6 +76,11 @@ public sealed class RefreshTokenService(RetursparDbContext db, TimeProvider time
         var hash = Hash(raw);
         return db.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
     }
+
+    // Hela kedjan räknas som återkallad om någon token i den är det. En token som skapades precis efter
+    // att kedjan återkallades, av ett anrop som pågick samtidigt, blir då ändå ogiltig.
+    private Task<bool> IsFamilyRevokedAsync(Guid familyId, CancellationToken cancellationToken) =>
+        db.RefreshTokens.AnyAsync(t => t.FamilyId == familyId && t.RevokedAt != null, cancellationToken);
 
     private async Task RevokeFamilyAsync(Guid familyId, DateTimeOffset now, CancellationToken cancellationToken)
     {
