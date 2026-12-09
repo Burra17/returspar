@@ -5,18 +5,6 @@ using Microsoft.AspNetCore.Hosting;
 
 namespace Returspar.IntegrationTests;
 
-// API:t som på Render: taket är 5 försök per minut, och IP-adressen kommer från X-Forwarded-For
-// som proxyn lägger till. Varje test använder en egen adress, så att testerna inte delar på taket.
-public sealed class RateLimitApiFactory : PostgresApiFactory
-{
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        base.ConfigureWebHost(builder);
-        builder.UseSetting("RateLimit:PermitLimit", "5");
-        builder.UseSetting("ForwardedHeaders:Enabled", "true");
-    }
-}
-
 // MB-6 Gissa lösenord (#42)
 public class RateLimitTests(RateLimitApiFactory factory) : IClassFixture<RateLimitApiFactory>
 {
@@ -79,7 +67,7 @@ public class RateLimitTests(RateLimitApiFactory factory) : IClassFixture<RateLim
     }
 
     private Task<HttpResponseMessage> WrongLoginAsync(string forwardedFor) =>
-        PostAsync("/api/auth/login", new { email = "kund@nordverk.example", password = "fel-losenord-123" }, forwardedFor);
+        PostAsync("/api/auth/login", new { email = "ingen@returspar.example", password = "fel-losenord-123" }, forwardedFor);
 
     private Task<HttpResponseMessage> RefreshAsync(string forwardedFor) =>
         PostAsync("/api/auth/refresh", new { refreshToken = "finns-inte" }, forwardedFor);

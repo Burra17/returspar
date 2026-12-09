@@ -1,3 +1,4 @@
+using Returspar.Api;
 using Returspar.Api.Auth;
 using Returspar.Infrastructure;
 using Returspar.Infrastructure.Persistence;
@@ -9,7 +10,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddJwtAuthentication();
-builder.Services.AddLoginRateLimiting(builder.Configuration);
+builder.Services.AddAuthRateLimiting(builder.Configuration);
+builder.Services.AddProxySupport();
 
 // Bara frontendens egen adress får anropa API:t från webbläsaren.
 // localhost:8081 i compose, Renders adress för frontenden i drift.
