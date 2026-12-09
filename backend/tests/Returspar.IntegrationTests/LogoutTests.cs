@@ -24,11 +24,13 @@ public class LogoutTests(PostgresApiFactory factory) : IClassFixture<PostgresApi
         // Utloggning med en äldre token i kedjan stänger även den senaste.
         var firstRefreshToken = await LogInAsync();
         var refresh = await RefreshAsync(firstRefreshToken);
+        Assert.Equal(HttpStatusCode.OK, refresh.StatusCode);
         var latestRefreshToken = (await refresh.Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("refreshToken").GetString()!;
 
-        await LogOutAsync(firstRefreshToken);
+        var logout = await LogOutAsync(firstRefreshToken);
 
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(latestRefreshToken)).StatusCode);
     }
 

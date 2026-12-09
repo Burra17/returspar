@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError, apiFetch } from '../api/client'
 import { AuthContext, type CurrentUser, type Session } from './auth'
@@ -13,6 +14,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [restoring, setRestoring] = useState(() => refreshTokenStore.get() !== null)
   const accessToken = useRef<string | null>(null)
   const refreshing = useRef<Promise<string | null> | null>(null)
+  // Ökar vid varje utloggning. Ett svar som startade före utloggningen känns igen på att räknaren har
+  // ändrats, och får inte spara något: annars kan en förnyelse logga in användaren igen.
+  const logoutCount = useRef(0)
+  const queryClient = useQueryClient()
 
   function saveTokens(tokens: TokenResponse) {
     accessToken.current = tokens.accessToken
@@ -20,8 +25,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function logOutLocally() {
+    logoutCount.current++
+    refreshing.current = null
     accessToken.current = null
     refreshTokenStore.clear()
+    // Nästa användare på en delad surfplatta ska inte se den förras data, inte ens kort.
+    queryClient.clear()
     setSession(null)
   }
 
@@ -41,10 +50,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function renewWith(refreshToken: string) {
+    const startedAt = logoutCount.current
     try {
-      saveTokens(
-        await apiFetch<TokenResponse>('/api/auth/refresh', { method: 'POST', body: { refreshToken } }),
-      )
+      const tokens = await apiFetch<TokenResponse>('/api/auth/refresh', {
+        method: 'POST',
+        body: { refreshToken },
+      })
+      if (logoutCount.current !== startedAt) return null
+      saveTokens(tokens)
       return accessToken.current
     } catch (error) {
       // 401: kedjan är slut, återkallad eller okänd. Andra fel (nätverket) behåller token till nästa försök.
@@ -96,9 +109,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Efter en omladdning: förnya den sparade inloggningen i stället för att visa inloggningssidan.
   useEffect(() => {
     if (!restoring) return
+    const startedAt = logoutCount.current
     refreshAccessToken()
       .then((token) => (token ? authFetch<CurrentUser>('/api/auth/me') : null))
-      .then((user) => setSession(user ? { user } : null))
+      .then((user) => {
+        if (logoutCount.current === startedAt) setSession(user ? { user } : null)
+      })
       .catch(() => setSession(null))
       .finally(() => setRestoring(false))
     // Körs bara när appen startar. Funktionerna ovan läser refs, inte state, så de blir aldrig inaktuella.
