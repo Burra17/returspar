@@ -40,3 +40,38 @@ docker compose up --build
 
 API:t väntar tills databasen svarar på `pg_isready` (healthcheck) innan det startar.
 `docker compose down` stoppar allt, och `docker compose down -v` raderar även databasens data.
+
+### Kör lokalt utan Docker
+
+Starta bara databasen i compose och kör API och frontend direkt:
+
+```powershell
+docker compose up -d db
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5433;Database=returspar;Username=returspar;Password=<samma som i .env>" --project backend/src/Returspar.Api
+dotnet run --project backend/src/Returspar.Api
+```
+
+I en annan terminal: `cd frontend; npm install; npm run dev` (http://localhost:5173).
+
+### Tester
+
+```powershell
+dotnet test backend      # kräver Docker, integrationstesterna startar Postgres med Testcontainers
+cd frontend; npm test
+```
+
+Testnamn skrivs på svenska utan å, ä och ö, så att de matchar acceptanskriterierna i [docs/04](docs/04-anvandarberattelser.md), till exempel `Tekniker_far_403_nar_hen_byter_ansvarig`. All annan kod är på engelska.
+
+### Driftsättning
+
+| Del | Var | Adress |
+|---|---|---|
+| Frontend | Render Static Site | _fylls i_ |
+| API | Render Web Service (Docker, gratisnivå) | _fylls i_ |
+| Databas | Neon Postgres (gratisnivå, Frankfurt) | bara åtkomlig för API:t |
+
+- **Hur:** [`render.yaml`](render.yaml) beskriver båda tjänsterna. Merge till `main` kör CI, och när `CI OK` är grön anropar jobbet `deploy` Renders deploy hooks med commitens sha. Render driftsätter aldrig på egen hand.
+- **Migreringar:** API:t kör `Database.Migrate()` när det startar. Gratisnivån har bara en instans, så två migreringar kan inte krocka.
+- **Hemligheter:** kopplingssträngen till Neon finns bara i Renders miljövariabler, och deploy hooks bara i GitHub Secrets (`RENDER_DEPLOY_HOOK_API`, `RENDER_DEPLOY_HOOK_WEB`).
+- **Varför Postgres och inte SQL Server:** Renders gratisnivå har 512 MB minne, och SQL Server kräver 2 GB. Läraren godkände Postgres för Del B.
+- **Obs:** API:t somnar efter 15 minuter utan trafik. Första anropet efter det tar 30–60 sekunder. Frontenden sover aldrig.

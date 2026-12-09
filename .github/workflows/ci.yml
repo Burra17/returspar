@@ -61,7 +61,7 @@ jobs:
       - name: Check formatting
         run: dotnet format --verify-no-changes
       - run: dotnet build --no-restore
-      # Integrationstesterna startar SQL Server med Testcontainers. Docker finns på ubuntu-latest.
+      # Integrationstesterna startar Postgres med Testcontainers. Docker finns på ubuntu-latest.
       - run: dotnet test --no-build
 
   # 3. Frontend: körs bara om frontend (eller den här workflowen) ändrats, annars "Skipped"
@@ -110,3 +110,22 @@ jobs:
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
       - run: echo "Alla jobb är gröna eller överhoppade"
+
+  # 5. CD: driftsätter på Render. Bara vid push till main, och bara om CI OK är grön.
+  # Renders egen automatiska driftsättning är avstängd i render.yaml, så det är bara här det sker.
+  # ref=<sha> gör att Render bygger exakt den commit som just testades.
+  deploy:
+    name: Deploy to Render
+    needs: ci-ok
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Driftsätt API:t
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_API }}
+        run: curl --fail --silent --show-error --output /dev/null "$HOOK&ref=$GITHUB_SHA"
+      - name: Driftsätt frontenden
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_WEB }}
+        run: curl --fail --silent --show-error --output /dev/null "$HOOK&ref=$GITHUB_SHA"

@@ -1,0 +1,38 @@
+# Render Blueprint: beskriver hur Returspår körs i drift.
+# Driftsättning sker bara från GitHub Actions via deploy hooks (se .github/workflows/ci.yml).
+# Hemligheter står aldrig här. "sync: false" betyder att värdet fylls i i Renders panel.
+services:
+  # .NET-API:t, byggt med backend/Dockerfile
+  - type: web
+    name: returspar-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PORT # API:t lyssnar på 8080 (ASP.NET-imagens standard)
+        value: "8080"
+      - key: ConnectionStrings__Default # Neon, format Host=...;Database=...;Username=...;Password=...;SSL Mode=Require
+        sync: false
+      - key: Frontend__Origin # frontendens adress på Render, för CORS
+        sync: false
+
+  # React-appen, byggd av Render och serverad som statiska filer
+  - type: web
+    name: returspar-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: "off"
+    routes:
+      - type: rewrite # React sköter sina egna adresser
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL # API:ts adress på Render, bakas in när appen byggs
+        sync: false
