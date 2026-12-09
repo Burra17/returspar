@@ -66,9 +66,9 @@ Testnamn skrivs på svenska utan å, ä och ö, så att de matchar acceptanskrit
 
 | Del | Var | Adress |
 |---|---|---|
-| Frontend | Render Static Site | _fylls i_ |
-| API | Render Web Service (Docker, gratisnivå) | _fylls i_ |
-| Databas | Neon Postgres (gratisnivå, Frankfurt) | bara åtkomlig för API:t |
+| Frontend | Render Static Site | https://returspar-web.onrender.com |
+| API | Render Web Service (Docker, gratisnivå, Frankfurt) | https://returspar-api.onrender.com/health |
+| Databas | Neon Postgres 18 (gratisnivå, Frankfurt) | bara åtkomlig för API:t |
 
 - **Hur:** [`render.yaml`](render.yaml) beskriver båda tjänsterna. Merge till `main` kör CI, och när `CI OK` är grön anropar jobbet `deploy` Renders deploy hooks med commitens sha. Render driftsätter aldrig på egen hand.
 - **Migreringar:** API:t kör `Database.Migrate()` när det startar. Gratisnivån har bara en instans, så två migreringar kan inte krocka.
