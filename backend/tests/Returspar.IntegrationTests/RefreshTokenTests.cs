@@ -42,6 +42,25 @@ public class RefreshTokenTests(PostgresApiFactory factory) : IClassFixture<Postg
     }
 
     [Fact]
+    public async Task Samma_refresh_token_samtidigt_tva_ganger_raknas_som_ateranvandning()
+    {
+        // En tjuv som skickar den stulna token samtidigt som användaren ska inte få en egen giltig kedja.
+        // Upprepas, eftersom två anrop inte alltid hamnar exakt samtidigt.
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var (_, refreshToken) = await LogInAsync();
+
+            var responses = await Task.WhenAll(RefreshAsync(refreshToken), RefreshAsync(refreshToken));
+
+            var winner = Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
+            Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Unauthorized);
+            // Återanvändningen återkallade hela kedjan, även vinnarens nya token.
+            var next = await RefreshAsync(await ReadRefreshTokenAsync(winner));
+            Assert.Equal(HttpStatusCode.Unauthorized, next.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Fornyelse_fungerar_efter_6_dagar_men_inte_8_dagar_efter_inloggning()
     {
         var (_, refreshToken) = await LogInAsync();
