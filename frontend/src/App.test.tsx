@@ -1,48 +1,58 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { StrictMode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
-// Startar appen på en viss adress, med en ny cache för varje test.
+const REFRESH_KEY = 'returspar.refreshToken'
+
+// Startar appen på en viss adress, med en ny cache för varje test. StrictMode som i main.tsx:
+// React kör då effekter två gånger, precis som i utveckling.
 function renderApp(path: string) {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
   render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </StrictMode>,
   )
 }
 
-// Låtsas vara API:t: login svarar med en token, /me med användarens roll (eller ett fel, meStatus).
-function fakeApi(login: { status: number; body: unknown }, role = 'Kund', meStatus = 200) {
-  const fetchMock = vi.fn(async (url: string) => {
-    if (url.endsWith('/api/auth/login')) {
-      return new Response(JSON.stringify(login.body), { status: login.status })
-    }
-    if (url.endsWith('/api/auth/me')) {
-      return new Response(JSON.stringify({ id: '1', email: 'x@example', role, customerId: null }), {
-        status: meStatus,
-      })
-    }
-    return new Response(null, { status: 404 })
+type Handler = (init: RequestInit | undefined) => Response
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+const tokens = (access: string, refresh: string) =>
+  json({ accessToken: access, expiresAt: '2099-01-01T00:00:00Z', refreshToken: refresh })
+const user = (role = 'Kund') => json({ id: '1', email: 'x@example', role, customerId: null })
+const bearer = (init: RequestInit | undefined) =>
+  (init?.headers as Record<string, string> | undefined)?.Authorization
+
+// Låtsas vara API:t. Varje adress får ett svar, och alla anrop räknas.
+function fakeApi(handlers: Record<string, Handler>) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const path = Object.keys(handlers).find((p) => url.endsWith(p))
+    return path ? handlers[path](init) : new Response(null, { status: 404 })
   })
   vi.stubGlobal('fetch', fetchMock)
-  return fetchMock
+  return {
+    callsTo: (path: string) => fetchMock.mock.calls.filter(([url]) => url.endsWith(path)).length,
+  }
 }
 
 async function logIn() {
-  const user = userEvent.setup()
-  await user.type(screen.getByLabelText('E-post'), 'kund@nordverk.example')
-  await user.type(screen.getByLabelText('Lösenord'), 'ett-langt-losenord')
-  await user.click(screen.getByRole('button', { name: 'Logga in' }))
+  const u = userEvent.setup()
+  await u.type(screen.getByLabelText('E-post'), 'kund@nordverk.example')
+  await u.type(screen.getByLabelText('Lösenord'), 'ett-langt-losenord')
+  await u.click(screen.getByRole('button', { name: 'Logga in' }))
 }
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  sessionStorage.clear()
 })
 
 describe('US-4.1 Logga in', () => {
@@ -57,7 +67,7 @@ describe('US-4.1 Logga in', () => {
     ['Tekniker', 'Arbetskö'],
     ['Centrumchef', 'Översikt'],
   ])('%s hamnar pa sin startvy efter inloggning', async (role, startView) => {
-    fakeApi({ status: 200, body: { accessToken: 'token', expiresAt: '2099-01-01T00:00:00Z' } }, role)
+    fakeApi({ '/api/auth/login': () => tokens('a', 'r'), '/api/auth/me': () => user(role) })
     renderApp('/login')
 
     await logIn()
@@ -66,7 +76,7 @@ describe('US-4.1 Logga in', () => {
   })
 
   it('fel uppgifter visar Fel e-post eller losenord', async () => {
-    fakeApi({ status: 401, body: { status: 401, detail: 'Fel e-post eller lösenord' } })
+    fakeApi({ '/api/auth/login': () => json({ status: 401, detail: 'Fel e-post eller lösenord' }, 401) })
     renderApp('/login')
 
     await logIn()
@@ -75,7 +85,7 @@ describe('US-4.1 Logga in', () => {
   })
 
   it('fel fran servern efter godkand inloggning visar inte fel losenord', async () => {
-    fakeApi({ status: 200, body: { accessToken: 'token', expiresAt: '2099-01-01T00:00:00Z' } }, 'Kund', 500)
+    fakeApi({ '/api/auth/login': () => tokens('a', 'r'), '/api/auth/me': () => json({}, 500) })
     renderApp('/login')
 
     await logIn()
@@ -89,5 +99,46 @@ describe('US-4.1 Logga in', () => {
     renderApp('/ordrar')
 
     expect(screen.getByRole('button', { name: 'Logga in' })).toBeInTheDocument()
+  })
+})
+
+describe('US-4.2 Forbli inloggad', () => {
+  it('en omladdning med sparad refresh token behaller inloggningen och fornyar bara en gang', async () => {
+    sessionStorage.setItem(REFRESH_KEY, 'sparad')
+    const api = fakeApi({
+      '/api/auth/refresh': () => tokens('ny-access', 'ny-refresh'),
+      '/api/auth/me': (init) => (bearer(init) === 'Bearer ny-access' ? user() : json({}, 401)),
+    })
+
+    renderApp('/ordrar')
+
+    expect(await screen.findByRole('heading', { name: 'Mina ordrar' })).toBeInTheDocument()
+    expect(sessionStorage.getItem(REFRESH_KEY)).toBe('ny-refresh')
+    // Två förnyelser med samma token skulle räknas som återanvändning och logga ut användaren.
+    expect(api.callsTo('/api/auth/refresh')).toBe(1)
+  })
+
+  it('utgangen access token fornyas och anropet gors om', async () => {
+    const api = fakeApi({
+      '/api/auth/login': () => tokens('gammal-access', 'r1'),
+      '/api/auth/refresh': () => tokens('ny-access', 'r2'),
+      '/api/auth/me': (init) => (bearer(init) === 'Bearer ny-access' ? user() : json({}, 401)),
+    })
+    renderApp('/login')
+
+    await logIn()
+
+    expect(await screen.findByRole('heading', { name: 'Mina ordrar' })).toBeInTheDocument()
+    expect(api.callsTo('/api/auth/refresh')).toBe(1)
+  })
+
+  it('nekad fornyelse skickar till inloggningen och tar bort sparad token', async () => {
+    sessionStorage.setItem(REFRESH_KEY, 'aterkallad')
+    fakeApi({ '/api/auth/refresh': () => json({ status: 401, detail: 'Logga in igen' }, 401) })
+
+    renderApp('/ordrar')
+
+    expect(await screen.findByRole('button', { name: 'Logga in' })).toBeInTheDocument()
+    expect(sessionStorage.getItem(REFRESH_KEY)).toBeNull()
   })
 })
