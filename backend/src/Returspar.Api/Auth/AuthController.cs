@@ -39,6 +39,16 @@ public sealed class AuthController(IAuthService auth) : ControllerBase
         return Ok(response);
     }
 
+    // US-4.3: återkallar kedjan. Anonym, så att utloggning fungerar även när access token har gått ut.
+    // Alltid 204, även för en okänd token, så att ingen kan pröva vilka tokens som finns.
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Logout(RefreshRequest request, CancellationToken cancellationToken)
+    {
+        await auth.LogoutAsync(request, cancellationToken);
+        return NoContent();
+    }
+
     // Vem token tillhör. Id kommer från den verifierade token (sub), aldrig från requesten.
     [HttpGet("me")]
     public async Task<ActionResult<CurrentUserResponse>> Me(CancellationToken cancellationToken)

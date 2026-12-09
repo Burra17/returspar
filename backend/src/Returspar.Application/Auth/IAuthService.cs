@@ -18,5 +18,8 @@ public interface IAuthService
     // Null när refresh token är okänd, utgången, återkallad eller redan använd.
     Task<LoginResponse?> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken);
 
+    // Återkallar kedjan som refresh token hör till. Gör ingenting för en okänd token.
+    Task LogoutAsync(RefreshRequest request, CancellationToken cancellationToken);
+
     Task<CurrentUserResponse?> GetCurrentUserAsync(string userId, CancellationToken cancellationToken);
 }

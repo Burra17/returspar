@@ -45,6 +45,9 @@ public sealed class AuthService(UserManager<AppUser> users, TokenIssuer tokens, 
         return user is null ? null : await CreateResponseAsync(user, refreshToken);
     }
 
+    public Task LogoutAsync(RefreshRequest request, CancellationToken cancellationToken) =>
+        refreshTokens.RevokeAsync(request.RefreshToken, cancellationToken);
+
     private async Task<LoginResponse> CreateResponseAsync(AppUser user, string refreshToken)
     {
         var role = await GetRoleAsync(user);

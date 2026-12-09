@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
+import { AppLayout } from './auth/AppLayout'
 import { AuthProvider } from './auth/AuthProvider'
 import { LoginPage } from './auth/LoginPage'
 import { RequireRole } from './auth/RequireRole'
@@ -10,14 +11,16 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
 
-        <Route element={<RequireRole role="Kund" />}>
-          <Route path="/ordrar" element={<OrderListPage />} />
-        </Route>
-        <Route element={<RequireRole role="Tekniker" />}>
-          <Route path="/arbetsko" element={<WorkQueuePage />} />
-        </Route>
-        <Route element={<RequireRole role="Centrumchef" />}>
-          <Route path="/oversikt" element={<OverviewPage />} />
+        <Route element={<AppLayout />}>
+          <Route element={<RequireRole role="Kund" />}>
+            <Route path="/ordrar" element={<OrderListPage />} />
+          </Route>
+          <Route element={<RequireRole role="Tekniker" />}>
+            <Route path="/arbetsko" element={<WorkQueuePage />} />
+          </Route>
+          <Route element={<RequireRole role="Centrumchef" />}>
+            <Route path="/oversikt" element={<OverviewPage />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<Navigate to="/login" replace />} />

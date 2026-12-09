@@ -82,6 +82,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  function logOut() {
+    const stored = refreshTokenStore.get()
+    // Webbläsaren rensas först. En delad surfplatta ska vara utloggad även om API:t inte svarar.
+    logOutLocally()
+    if (stored) {
+      apiFetch('/api/auth/logout', { method: 'POST', body: { refreshToken: stored } }).catch(() => {
+        // Token finns inte längre kvar i webbläsaren. Kedjan går ut av sig själv efter högst 7 dagar.
+      })
+    }
+  }
+
   // Efter en omladdning: förnya den sparade inloggningen i stället för att visa inloggningssidan.
   useEffect(() => {
     if (!restoring) return
@@ -94,5 +105,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return <AuthContext value={{ session, restoring, logIn, authFetch }}>{children}</AuthContext>
+  return <AuthContext value={{ session, restoring, logIn, logOut, authFetch }}>{children}</AuthContext>
 }

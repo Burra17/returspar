@@ -55,6 +55,16 @@ public sealed class RefreshTokenService(RetursparDbContext db, TimeProvider time
         return (token.UserId, next);
     }
 
+    // US-4.3 Logga ut: återkallar kedjan som token hör till. En okänd token ignoreras.
+    public async Task RevokeAsync(string raw, CancellationToken cancellationToken)
+    {
+        var token = await FindAsync(raw, cancellationToken);
+        if (token is not null)
+        {
+            await RevokeFamilyAsync(token.FamilyId, time.GetUtcNow(), cancellationToken);
+        }
+    }
+
     private string Add(string userId, Guid familyId, DateTimeOffset expiresAt)
     {
         // 32 slumpade byte går inte att gissa, så en snabb hash som SHA-256 räcker här.
