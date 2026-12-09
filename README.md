@@ -60,7 +60,7 @@ dotnet test backend      # kräver Docker, integrationstesterna startar Postgres
 cd frontend; npm test
 ```
 
-Testnamn skrivs på svenska utan å, ä och ö, så att de matchar acceptanskriterierna i [docs/04](docs/04-anvandarberattelser.md), till exempel `Tekniker_far_403_nar_hen_byter_ansvarig`. All annan kod är på engelska.
+Testnamn skrivs på svenska utan å, ä och ö, så att de matchar acceptanskriterierna i [docs/04](docs/04-user-stories.md), till exempel `Tekniker_far_403_nar_hen_byter_ansvarig`. All annan kod är på engelska.
 
 ### Driftsättning
 
