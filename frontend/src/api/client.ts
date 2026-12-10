@@ -1,15 +1,20 @@
 // API:ts adress bakas in när appen byggs (VITE_API_URL). Lokalt: frontend/.env.development.
 const baseUrl = import.meta.env.VITE_API_URL ?? ''
 
-// Ett fel från API:t, med statuskod och förklaringen (detail) från ProblemDetails om den finns.
+// Felen per fält från ValidationProblemDetails, till exempel { 'bearings[1].serialNumber': ['...'] }.
+export type FieldErrors = Record<string, string[]>
+
+// Ett fel från API:t, med statuskod, förklaringen (detail) och felen per fält om de finns.
 export class ApiError extends Error {
   readonly status: number
   readonly detail: string | undefined
+  readonly errors: FieldErrors
 
-  constructor(status: number, detail: string | undefined) {
+  constructor(status: number, detail: string | undefined, errors: FieldErrors = {}) {
     super(detail ?? `Anropet misslyckades (${status})`)
     this.status = status
     this.detail = detail
+    this.errors = errors
   }
 }
 
@@ -29,7 +34,7 @@ export async function apiFetch<T>(
 
   if (!response.ok) {
     const problem = await response.json().catch(() => null)
-    throw new ApiError(response.status, problem?.detail ?? undefined)
+    throw new ApiError(response.status, problem?.detail ?? undefined, problem?.errors ?? {})
   }
 
   // 204 No Content har ingen body att läsa.

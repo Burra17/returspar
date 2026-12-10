@@ -50,8 +50,8 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options) : 
         {
             order.Property(o => o.OrderNumber).HasMaxLength(20).HasDefaultValueSql("'RO-' || nextval('order_numbers')");
             order.HasIndex(o => o.OrderNumber).IsUnique();
-            order.Property(o => o.ContactPerson).HasMaxLength(100);
-            order.Property(o => o.CustomerReference).HasMaxLength(50);
+            order.Property(o => o.ContactPerson).HasMaxLength(ReturnOrder.ContactPersonMaxLength);
+            order.Property(o => o.CustomerReference).HasMaxLength(ReturnOrder.CustomerReferenceMaxLength);
             order.HasOne<Customer>().WithMany().HasForeignKey(o => o.CustomerId).OnDelete(DeleteBehavior.Restrict);
             order.HasOne<AppUser>().WithMany().HasForeignKey(o => o.CreatedById).OnDelete(DeleteBehavior.Restrict);
             order.HasMany(o => o.Bearings).WithOne().HasForeignKey(b => b.ReturnOrderId);
@@ -60,8 +60,8 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options) : 
 
         modelBuilder.Entity<Bearing>(bearing =>
         {
-            bearing.Property(b => b.Size).HasMaxLength(50);
-            bearing.Property(b => b.SerialNumber).HasMaxLength(50);
+            bearing.Property(b => b.Size).HasMaxLength(Bearing.SizeMaxLength);
+            bearing.Property(b => b.SerialNumber).HasMaxLength(Bearing.SerialNumberMaxLength);
             bearing.Property(b => b.Status).HasConversion<string>().HasMaxLength(30);
             bearing.HasIndex(b => new { b.ReturnOrderId, b.SerialNumber }).IsUnique();
             bearing.HasOne<BearingType>().WithMany().HasForeignKey(b => b.BearingTypeId).OnDelete(DeleteBehavior.Restrict);
