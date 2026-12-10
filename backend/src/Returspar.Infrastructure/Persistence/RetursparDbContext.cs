@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Returspar.Application.Auth;
 using Returspar.Domain.Bearings;
 using Returspar.Domain.Customers;
 using Returspar.Domain.Orders;
@@ -8,8 +9,14 @@ using Returspar.Infrastructure.Auth;
 namespace Returspar.Infrastructure.Persistence;
 
 // IdentityDbContext ger tabellerna för användare, roller och kopplingen mellan dem.
-public class RetursparDbContext(DbContextOptions<RetursparDbContext> options) : IdentityDbContext<AppUser>(options)
+public class RetursparDbContext(DbContextOptions<RetursparDbContext> options, ICurrentUser currentUser)
+    : IdentityDbContext<AppUser>(options)
 {
+    // Läses av filtret vid varje fråga, så att varje anrop filtreras på sin egen användare. Kräver en ny
+    // DbContext per anrop (AddDbContext). Byt inte till AddDbContextPool: då delas ICurrentUser mellan anrop.
+    private bool SeesAllCustomers => currentUser.SeesAllCustomers;
+    private int? CurrentCustomerId => currentUser.CustomerId;
+
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<ReturnOrder> ReturnOrders => Set<ReturnOrder>();
@@ -19,6 +26,11 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options) : 
     {
         base.OnModelCreating(modelBuilder);
         ConfigureOrders(modelBuilder);
+
+        // US-1.2, MB-1: en kund ser bara sitt eget företags ordrar, i varje fråga, även om någon glömmer en Where.
+        // Personal ser allt. Alla andra, även en kund utan företag i sin token, har CurrentCustomerId null och ser inget.
+        modelBuilder.Entity<ReturnOrder>()
+            .HasQueryFilter(o => SeesAllCustomers || o.CustomerId == CurrentCustomerId);
 
         modelBuilder.Entity<Customer>(customer =>
         {

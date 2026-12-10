@@ -19,6 +19,8 @@ public static class UserSeed
     private static readonly (string Email, string Role, string? Customer)[] Accounts =
     [
         ("kund@nordverk.example", Roles.Customer, Nordverk),
+        // En kollega på samma företag, som ser samma ordrar (US-1.2, svar 1).
+        ("kund2@nordverk.example", Roles.Customer, Nordverk),
         ("kund@bergsbruk.example", Roles.Customer, Bergsbruket),
         ("tekniker1@returspar.example", Roles.Technician, null),
         ("tekniker2@returspar.example", Roles.Technician, null),

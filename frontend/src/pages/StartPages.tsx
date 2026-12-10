@@ -1,21 +1,5 @@
-import { Link, useLocation } from 'react-router'
-
-// Startvyerna för varje roll. Innehållet kommer med sina egna storyer:
-// orderlistan (US-1.2), arbetskön (US-2.x) och översikten (US-3.x).
-
-export function OrderListPage() {
-  // Ordernumret skickas med från formuläret när en ny order är sparad (US-1.1).
-  const created = (useLocation().state as { createdOrderNumber?: string } | null)?.createdOrderNumber
-
-  return (
-    <main>
-      <h1>Mina ordrar</h1>
-      {created && <p role="status">Ordern {created} är skickad.</p>}
-      <Link to="/ordrar/ny">Ny returorder</Link>
-      <p>Här visas ditt företags returordrar.</p>
-    </main>
-  )
-}
+// Startvyerna för teknikern och centrumchefen. Innehållet kommer med sina egna storyer:
+// arbetskön (US-2.x) och översikten (US-3.x). Kundens orderlista ligger i orders/OrderListPage.
 
 export function WorkQueuePage() {
   return (

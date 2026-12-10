@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Returspar.Application.Auth;
 using Returspar.Infrastructure.Auth;
 
 namespace Returspar.Api.Auth;
@@ -10,6 +11,10 @@ public static class AuthenticationSetup
 {
     public static IServiceCollection AddJwtAuthentication(this IServiceCollection services)
     {
+        // Vem som gör anropet, för filtret som håller företagen isär (US-1.2, MB-1).
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, HttpCurrentUser>();
+
         // TokenIssuer signerar vid inloggning. JwtBearer kontrollerar signatur och livslängd vid varje anrop.
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
