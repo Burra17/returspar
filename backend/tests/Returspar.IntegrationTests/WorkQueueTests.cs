@@ -107,6 +107,25 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
     }
 
     [Fact]
+    public async Task En_kollegas_lager_som_inte_langre_ar_mottaget_ger_409_och_inte_403()
+    {
+        var ids = await CreateAndReceiveAsync(["Q-9A"]);
+        var colleague = await factory.CreateLoggedInClientAsync(Colleague);
+        await colleague.PostAsync($"/api/bearings/{ids["Q-9A"]}/start", null);
+        // Som efter ett beslut (US-2.2): ägaren finns kvar, men lagret har gått vidare i flödet.
+        await using (var db = DirectDb.Context(factory))
+        {
+            await db.Set<Bearing>().Where(b => b.Id == ids["Q-9A"])
+                .ExecuteUpdateAsync(s => s.SetProperty(b => b.Status, BearingStatus.Missing));
+        }
+        var tech = await factory.CreateLoggedInClientAsync(Technician);
+
+        var response = await tech.PostAsync($"/api/bearings/{ids["Q-9A"]}/start", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Okant_lager_ger_404()
     {
         var tech = await factory.CreateLoggedInClientAsync(Technician);

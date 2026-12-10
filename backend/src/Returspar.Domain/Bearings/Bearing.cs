@@ -37,7 +37,23 @@ public class Bearing
 
     // Teknikern tar ett mottaget lager från kön. Statusen ändras inte: lagret är fortfarande Mottaget tills
     // beslutet är fattat. Samma tekniker kan starta igen (Fortsätt), men inte ta en kollegas lager.
-    public void Start(string technicianId, DateTimeOffset now) => throw new NotImplementedException();
+    public void Start(string technicianId, DateTimeOffset now)
+    {
+        RequireStatus(BearingStatus.Received);
+
+        if (OwnerId == technicianId)
+        {
+            return;
+        }
+
+        if (OwnerId is not null)
+        {
+            throw new NotOwnerException("Lagret ägs av en annan tekniker.");
+        }
+
+        OwnerId = technicianId;
+        StartedAt = now;
+    }
 
     // Ett lager som kunden anmäler i en order. Det börjar alltid som Registrerad (statusflödet i docs/06).
     internal static Bearing Register(

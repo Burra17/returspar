@@ -723,6 +723,20 @@ describe('US-2.4 Arbetskö', () => {
     await waitFor(() => expect(api.callsTo('GET /api/bearings/queue')).toBe(2))
   })
 
+  it('en inspektion som paborjades en tidigare dag visar datumet', async () => {
+    const today = new Date().toISOString()
+    const earlier = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
+    await openQueue({
+      'GET /api/bearings/queue': () => queue([card(1, 'SN-I', 0, today), card(2, 'SN-T', 3, earlier)], []),
+    })
+
+    const [startedToday, startedEarlier] = within(
+      await screen.findByRole('region', { name: 'Mina påbörjade' }),
+    ).getAllByRole('listitem')
+    expect(startedToday).toHaveTextContent(/Påbörjad \d{2}:\d{2}/)
+    expect(startedToday).not.toHaveTextContent(/Påbörjad \d{4}-/)
+    expect(startedEarlier).toHaveTextContent(/Påbörjad \d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
+  })
   it('en tom ko visar att inga lager vantar', async () => {
     await openQueue({ 'GET /api/bearings/queue': () => queue([], []) })
 

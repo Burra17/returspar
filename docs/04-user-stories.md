@@ -130,13 +130,14 @@ beslut (svar 10 i [02](02-kundfragor.md)).
 | Must | L | UC-3 | 8 Inspektion | [#25](https://github.com/Burra17/returspar/issues/25) |
 
 **Acceptanskriterier**
-- [ ] **Givet** ett mottaget lager **när** jag väljer *Starta* **så** blir jag ägare av lagret, och det visas under *Mina påbörjade*.
 - [ ] **Givet** ett lager jag äger **när** jag väljer skadeklass 1 eller 2 **så** föreslås *Renovera*, vid 3 *Reparera* och vid 4 *Skrota*.
 - [ ] **Givet** skadeklass 2 och det föreslagna beslutet **när** jag sparar **så** får lagret status *Inspekterad* med tidpunkt.
 - [ ] **Givet** skadeklass 4 **när** jag väljer *Renovera* utan motivering **så** visas "Skriv varför du avviker" och inget sparas. Med en motivering sparas beslutet.
 - [ ] **Givet** ett beslut utan skadeklass **när** jag sparar **så** visas "Välj skadeklass" och inget sparas.
 - [ ] **Givet** en inspektion **när** jag väljer *Skrota* utan skadetyp **så** visas "Välj minst en skadetyp" och inget sparas.
 - [ ] **Givet** en inspektion **när** jag skriver en intern kommentar och en kommentar till kunden **så** sparas båda, och bara den till kunden syns för kunden.
+
+*Starta* ligger i [US-2.4](#us-24-arbetskö), eftersom knappen finns på kortet i arbetskön.
 
 ### US-2.3: Ändra ett beslut
 
@@ -160,6 +161,8 @@ beslut (svar 10 i [02](02-kundfragor.md)).
 | Must | S | UC-3 | 5 Arbetskö | [#27](https://github.com/Burra17/returspar/issues/27) |
 
 **Acceptanskriterier**
+- [ ] **Givet** ett mottaget lager **när** jag väljer *Starta* **så** blir jag ägare av lagret, och det visas under *Mina påbörjade*. Startar en kollega samma lager samtidigt får den som sparar sist 409.
+- [ ] **Givet** ett lager som en kollega äger **när** jag väljer *Starta* **så** visas vem som äger det (403).
 - [ ] **Givet** tre mottagna lager **när** jag öppnar kön **så** visas de sorterade efter när de togs emot, äldst först, med antal dagar.
 - [ ] **Givet** att jag äger ett lager utan beslut **när** jag öppnar kön **så** visas den överst under *Mina påbörjade*.
 - [ ] **Givet** att en kollega har en påbörjad inspektion **när** jag öppnar kön **så** visas den inte under *Mina påbörjade*.
