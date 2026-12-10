@@ -14,3 +14,16 @@ Vad jag har använt AI (Claude) till och vad jag själv har ändrat eller bestä
 | 2026-12-05 | Grillning om antaganden när kundsvaren uteblev, med tre förslag per fråga. Utkast till 02 (antaganden), 03 (use cases), 04 (stories och missbruksberättelser) och resten av 06 (domänmodell, statusflöde, endpoints, matris, mätvärden) byggt på mina val. Skript som skapade epics och story-issues i GitHub Project från 04. | Valde alla antaganden. Läste och granskade utkasten och issues innan commit. |
 | 2026-12-06 | Steg-för-steg-guidning i Figma (mått, placering, gruppering, prototypkopplingar) och felsökning utifrån mina skärmdumpar. Uppdatering av docs/05-design och README med vyer, flöden och länkar. | Ritade alla sex wireframes och kopplade prototypen själv i Figma. Valde vilka vyer som blir wireframes och skrev texterna i dem. Testade de tre flödena. Granskade dokumenten innan commit. |
 | 2026-12-07 | Jämförelse av kundsvaren med mina antaganden och grillning om vad som ska ändras (tre förslag per fråga). Utkast till uppdaterade 01, 02, 03, 04 och 06, och skript som skapade och uppdaterade issues. | Valde alla ändringar (statusflöde, skadeklass, flytt av lager, besparing som Should och mätvärde, orderns fält). Granskade utkasten och issues innan commit. |
+
+## Del B: arbetssättet
+
+Från 8 december har jag byggt appen tillsammans med AI (Claude Code) på samma sätt för varje story, i stället för att logga varje enskild ändring:
+
+1. **Issue per story.** Varje user story och missbruksberättelse är en issue i GitHub Project, med egen gren och egen PR som stänger issuen. Issuen flyttas mellan kolumnerna på boarden när arbetet går framåt.
+2. **Grillning före kod.** AI:n ställer numrerade frågor om det som inte är bestämt (till exempel statuskoder, var en knapp ska ligga, hur samtidiga ändringar hanteras), med tre förslag och en rekommendation per fråga. Jag väljer, och ibland ändrar jag förslaget.
+3. **TDD.** AI:n skriver röda tester utifrån acceptanskriterierna, och de committas för sig. Sedan skrivs koden tills testerna är gröna.
+4. **Kodgranskning.** Två AI-granskare går igenom ändringen parallellt: en mot kodstandard och en mot issuens kriterier. Fynden blir nya röda tester och sedan fixar.
+5. **Min granskning och mitt test.** Jag läser ändringen och testar appen lokalt i webbläsaren med testkontona innan något committas.
+6. **PR och merge.** AI:n committar och öppnar PR:en med beskrivning och bevis. Jag mergar när CI är grön, och testar sedan snabbt i drift.
+
+Det AI:n gjorde mest av: kod, tester, PR-texter och kommandon mot GitHub. Det jag gjorde: alla beslut i grillningen, granskningen av koden, testerna i appen och mergen. Docs uppdateras i samma PR som koden de beskriver.
