@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { WorkQueue } from '../workqueue/WorkQueue'
 
-// Startvyerna för teknikern och centrumchefen. Arbetskön får sin lista med US-2.4 och översikten med
-// US-3.x. Kundens orderlista ligger i orders/OrderListPage.
+// Startvyerna för teknikern och centrumchefen. Översikten får sitt innehåll med US-3.x.
+// Kundens orderlista ligger i orders/OrderListPage.
 
 export function WorkQueuePage() {
   const navigate = useNavigate()
@@ -35,7 +36,7 @@ export function WorkQueuePage() {
         </div>
       </form>
 
-      <p>Här visas lagren som väntar på dig.</p>
+      <WorkQueue />
     </main>
   )
 }

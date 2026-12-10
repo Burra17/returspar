@@ -1,9 +1,5 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Returspar.Api.Auth;
 using Returspar.Application.Receiving;
 using Returspar.Domain.Common;
 using Returspar.Domain.Orders;
@@ -53,15 +49,14 @@ public class ReceiveRaceTests(PostgresApiFactory factory) : IClassFixture<Postgr
     // En ReceivingService vars DbContext låter en annan tekniker ta emot ordern precis innan den sparar.
     private ReceivingService ServiceWithCompetitor(int orderId, string competitorId, string? extraSerialNumber)
     {
-        var options = new DbContextOptionsBuilder<RetursparDbContext>(Options())
-            .AddInterceptors(new CompetingReceiveInterceptor(() => ReceiveAsCompetitorAsync(orderId, competitorId, extraSerialNumber)))
-            .Options;
-        return new ReceivingService(NewContext(options), new ReceiveOrderValidator(), TimeProvider.System);
+        var db = DirectDb.Context(factory,
+            new RunBeforeFirstSaveInterceptor(() => ReceiveAsCompetitorAsync(orderId, competitorId, extraSerialNumber)));
+        return new ReceivingService(db, new ReceiveOrderValidator(), TimeProvider.System);
     }
 
     private async Task ReceiveAsCompetitorAsync(int orderId, string technicianId, string? extraSerialNumber)
     {
-        await using var db = NewContext(Options());
+        await using var db = DirectDb.Context(factory);
         var order = await db.ReturnOrders.Include(o => o.Bearings).SingleAsync(o => o.Id == orderId);
         UnexpectedBearing[] extras = extraSerialNumber is null
             ? []
@@ -88,43 +83,14 @@ public class ReceiveRaceTests(PostgresApiFactory factory) : IClassFixture<Postgr
 
     private async Task<List<int>> BearingIdsAsync(int orderId)
     {
-        await using var db = NewContext(Options());
+        await using var db = DirectDb.Context(factory);
         return await db.ReturnOrders.Where(o => o.Id == orderId).SelectMany(o => o.Bearings).Select(b => b.Id).ToListAsync();
     }
 
     private async Task<ReturnOrder> LoadOrderAsync(int orderId)
     {
-        await using var db = NewContext(Options());
+        await using var db = DirectDb.Context(factory);
         return await db.ReturnOrders.AsNoTracking().Include(o => o.Bearings).ThenInclude(b => b.StatusChanges)
             .SingleAsync(o => o.Id == orderId);
-    }
-
-    // Samma databas och inställningar som API:t, men utan DI, så att testet kan lägga till sin interceptor.
-    private DbContextOptions<RetursparDbContext> Options() =>
-        new DbContextOptionsBuilder<RetursparDbContext>()
-            .UseNpgsql(factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("Default"),
-                npgsql => npgsql.EnableRetryOnFailure())
-            .Options;
-
-    // Utan pågående anrop ser HttpCurrentUser alla företag, som seedern och testerna.
-    private static RetursparDbContext NewContext(DbContextOptions<RetursparDbContext> options) =>
-        new(options, new HttpCurrentUser(new HttpContextAccessor()));
-
-    // Kör den andra teknikerns mottagning en gång, precis innan den första sparar.
-    private sealed class CompetingReceiveInterceptor(Func<Task> competitor) : SaveChangesInterceptor
-    {
-        private bool _done;
-
-        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-        {
-            if (!_done)
-            {
-                _done = true;
-                await competitor();
-            }
-
-            return result;
-        }
     }
 }

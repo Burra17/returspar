@@ -83,6 +83,14 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options, IC
             bearing.HasIndex(b => new { b.ReturnOrderId, b.SerialNumber }).IsUnique();
             bearing.HasOne<BearingType>().WithMany().HasForeignKey(b => b.BearingTypeId).OnDelete(DeleteBehavior.Restrict);
             bearing.Property(b => b.ReceiptComment).HasMaxLength(Bearing.ReceiptCommentMaxLength);
+            bearing.HasOne<AppUser>().WithMany().HasForeignKey(b => b.OwnerId).OnDelete(DeleteBehavior.Restrict);
+
+            // Arbetskön (US-2.4) frågar på status och ägare. Lagret tas emot innan det startas, så ReceivedAt
+            // finns med för sorteringen.
+            bearing.HasIndex(b => new { b.Status, b.OwnerId, b.ReceivedAt });
+
+            // xmin som version, som på ordern: två tekniker som startar samma lager samtidigt ger en vinnare.
+            bearing.Property<uint>("Version").IsRowVersion();
             bearing.HasMany(b => b.StatusChanges).WithOne().HasForeignKey(c => c.BearingId);
             bearing.Navigation(b => b.StatusChanges).UsePropertyAccessMode(PropertyAccessMode.Field);
         });

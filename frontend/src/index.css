@@ -73,3 +73,39 @@ main {
 .order-facts dd {
   margin: 0;
 }
+
+.queue-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.queue-card {
+  border: 1px solid #ccc;
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.queue-card h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.queue-card p {
+  margin: 0.25rem 0;
+}
+
+/* Stora tryckytor: teknikern har ofta handskar (skiss 02). */
+.queue-card button {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.75rem;
+  font-size: 1.1rem;
+}
+
+.queue-note {
+  font-size: 0.85rem;
+  color: #555;
+}

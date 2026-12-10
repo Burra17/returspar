@@ -29,7 +29,31 @@ public class Bearing
     // Teknikerns kommentar för ett lager som inte stod på ordern (UC-2 3b).
     public string? ReceiptComment { get; private set; }
 
+    // Teknikern som startade inspektionen (US-2.4, UC-3 steg 2). Bara ägaren får fatta beslut om lagret.
+    public string? OwnerId { get; private set; }
+    public DateTimeOffset? StartedAt { get; private set; }
+
     public IReadOnlyList<StatusChange> StatusChanges => _statusChanges;
+
+    // Teknikern tar ett mottaget lager från kön. Statusen ändras inte: lagret är fortfarande Mottaget tills
+    // beslutet är fattat. Samma tekniker kan starta igen (Fortsätt), men inte ta en kollegas lager.
+    public void Start(string technicianId, DateTimeOffset now)
+    {
+        RequireStatus(BearingStatus.Received);
+
+        if (OwnerId == technicianId)
+        {
+            return;
+        }
+
+        if (OwnerId is not null)
+        {
+            throw new NotOwnerException("Lagret ägs av en annan tekniker.");
+        }
+
+        OwnerId = technicianId;
+        StartedAt = now;
+    }
 
     // Ett lager som kunden anmäler i en order. Det börjar alltid som Registrerad (statusflödet i docs/06).
     internal static Bearing Register(
