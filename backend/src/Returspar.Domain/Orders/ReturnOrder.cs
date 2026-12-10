@@ -6,6 +6,9 @@ namespace Returspar.Domain.Orders;
 // Ett lager som kunden vill skicka in, innan det blir en del av ordern.
 public sealed record NewBearing(int BearingTypeId, string Size, string SerialNumber);
 
+// Ett lager i paketet som inte stod på ordern (UC-2 3b). Kommentaren förklarar för kunden varför det finns med.
+public sealed record UnexpectedBearing(int BearingTypeId, string Size, string SerialNumber, string Comment);
+
 // En returorder från en kund, med ett eller flera lager.
 public class ReturnOrder
 {
@@ -28,7 +31,21 @@ public class ReturnOrder
     public string ContactPerson { get; private set; } = null!;
     public string? CustomerReference { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+
+    // När och av vem paketet togs emot på centret (US-2.1). En order tas emot en gång.
+    public DateTimeOffset? ReceivedAt { get; private set; }
+    public string? ReceivedById { get; private set; }
+
     public IReadOnlyList<Bearing> Bearings => _bearings;
+
+    // US-2.1: avbockade lager blir Mottagen, resten Saknas, och lager som inte stod på ordern läggs till
+    // som Mottagen. Varje ändring sparas i lagrets historik.
+    public void Receive(
+        IReadOnlyCollection<Bearing> receivedBearings,
+        IReadOnlyCollection<UnexpectedBearing> unexpectedBearings,
+        string receivedById,
+        DateTimeOffset now) =>
+        throw new NotImplementedException();
 
     // US-1.1. Företaget kommer från inloggningen och alla lager börjar som Registrerad (MB-5),
     // så inget i anropet kan välja ett annat företag eller en annan status.

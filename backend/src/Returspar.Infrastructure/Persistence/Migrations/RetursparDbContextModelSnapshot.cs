@@ -168,6 +168,13 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                     b.Property<int>("BearingTypeId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ReceiptComment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("ReturnOrderId")
                         .HasColumnType("integer");
 
@@ -259,6 +266,42 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Returspar.Domain.Bearings.StatusChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BearingId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ChangedById")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedById");
+
+                    b.HasIndex("BearingId", "ChangedAt");
+
+                    b.ToTable("StatusChange");
+                });
+
             modelBuilder.Entity("Returspar.Domain.Customers.Customer", b =>
                 {
                     b.Property<int>("Id")
@@ -314,6 +357,18 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasDefaultValueSql("'RO-' || nextval('order_numbers')");
 
+                    b.Property<DateTimeOffset?>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReceivedById")
+                        .HasColumnType("text");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");
@@ -322,6 +377,8 @@ namespace Returspar.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderNumber")
                         .IsUnique();
+
+                    b.HasIndex("ReceivedById");
 
                     b.ToTable("ReturnOrders");
                 });
@@ -505,6 +562,21 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Returspar.Domain.Bearings.StatusChange", b =>
+                {
+                    b.HasOne("Returspar.Domain.Bearings.Bearing", null)
+                        .WithMany("StatusChanges")
+                        .HasForeignKey("BearingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Returspar.Infrastructure.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ChangedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Returspar.Domain.Orders.ReturnOrder", b =>
                 {
                     b.HasOne("Returspar.Infrastructure.Auth.AppUser", null)
@@ -518,6 +590,11 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Returspar.Infrastructure.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReceivedById")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Returspar.Infrastructure.Auth.AppUser", b =>
@@ -537,6 +614,11 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Returspar.Domain.Bearings.Bearing", b =>
+                {
+                    b.Navigation("StatusChanges");
                 });
 
             modelBuilder.Entity("Returspar.Domain.Orders.ReturnOrder", b =>

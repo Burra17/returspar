@@ -471,3 +471,172 @@ describe('US-1.2 Se foretagets ordrar', () => {
     expect(api.callsTo('GET /api/orders')).toBe(2)
   })
 })
+
+describe('US-2.1 Ta emot en order', () => {
+  const bearing = (
+    id: number,
+    serialNumber: string,
+    status = 'Registered',
+    receiptComment: string | null = null,
+  ) => ({
+    id,
+    bearingTypeName: '6205 Spårkullager',
+    size: '25x52x15 mm',
+    serialNumber,
+    status,
+    receiptComment,
+  })
+  const receivingOrder = (bearings: ReturnType<typeof bearing>[], receivedAt: string | null = null) => ({
+    id: 7,
+    orderNumber: 'RO-1001',
+    customerName: 'Nordverk AB',
+    contactPerson: 'Anna Andersson',
+    customerReference: 'IO-55',
+    receivedAt,
+    bearings,
+  })
+  const threeBearings = () => [bearing(1, 'SN-1'), bearing(2, 'SN-2'), bearing(3, 'SN-3')]
+
+  // Inloggad tekniker som söker fram RO-1001 från arbetskön.
+  async function openReceiving(handlers: Record<string, Handler>) {
+    const api = fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user('Tekniker'),
+      '/api/bearing-types': () => json([{ id: 1, name: '6205 Spårkullager' }]),
+      ...handlers,
+    })
+    renderApp('/login')
+    await logIn()
+    const u = userEvent.setup()
+    await u.type(await screen.findByLabelText('Ordernummer'), 'RO-1001')
+    await u.click(screen.getByRole('button', { name: 'Sök order' }))
+    return api
+  }
+
+  it('sokningen visar orderns lager med kryssrutor som inte ar ifyllda', async () => {
+    await openReceiving({ 'GET /api/orders/by-number/RO-1001': () => json(receivingOrder(threeBearings())) })
+
+    expect(await screen.findByRole('heading', { name: 'Ta emot RO-1001' })).toBeInTheDocument()
+    expect(screen.getByText('Nordverk AB')).toBeInTheDocument()
+    const boxes = screen.getAllByRole('checkbox')
+    expect(boxes).toHaveLength(3)
+    boxes.forEach((box) => expect(box).not.toBeChecked())
+  })
+
+  it('bekraftad mottagning skickar de avbockade lagren och visar resultatet', async () => {
+    const api = await openReceiving({
+      'GET /api/orders/by-number/RO-1001': () => json(receivingOrder(threeBearings())),
+      'POST /api/orders/7/receive': () =>
+        json(
+          receivingOrder(
+            [bearing(1, 'SN-1', 'Received'), bearing(2, 'SN-2', 'Received'), bearing(3, 'SN-3', 'Missing')],
+            '2026-12-12T13:05:00Z',
+          ),
+        ),
+    })
+    const u = userEvent.setup()
+
+    await u.click(await screen.findByRole('checkbox', { name: /SN-1/ }))
+    await u.click(screen.getByRole('checkbox', { name: /SN-2/ }))
+    await u.click(screen.getByRole('button', { name: 'Bekräfta mottagning' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('2 mottagna, 1 saknas')
+    expect(api.bodySentTo('POST /api/orders/7/receive')).toEqual({
+      receivedBearingIds: [1, 2],
+      extraBearings: [],
+    })
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /SN-3/ })).toHaveTextContent('Saknas')
+  })
+
+  it('ett lager som inte stod pa ordern skickas med kommentar', async () => {
+    const api = await openReceiving({
+      'GET /api/orders/by-number/RO-1001': () => json(receivingOrder([bearing(1, 'SN-1')])),
+      'POST /api/orders/7/receive': () =>
+        json(
+          receivingOrder(
+            [bearing(1, 'SN-1', 'Received'), bearing(9, 'SN-9', 'Received', 'Låg överst')],
+            '2026-12-12T13:05:00Z',
+          ),
+        ),
+    })
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('checkbox', { name: /SN-1/ }))
+
+    await u.click(screen.getByRole('button', { name: 'Lägg till lager som inte stod på ordern' }))
+    const extra = screen.getByRole('group', { name: 'Extra lager 1' })
+    await u.selectOptions(within(extra).getByLabelText('Lagertyp'), '6205 Spårkullager')
+    await u.type(within(extra).getByLabelText('Storlek'), '25x52x15 mm')
+    await u.type(within(extra).getByLabelText('Serienummer'), 'SN-9')
+    await u.type(within(extra).getByLabelText('Kommentar'), 'Låg överst')
+    await u.click(screen.getByRole('button', { name: 'Bekräfta mottagning' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('2 mottagna, 0 saknas')
+    expect(api.bodySentTo('POST /api/orders/7/receive')).toEqual({
+      receivedBearingIds: [1],
+      extraBearings: [{ bearingTypeId: 1, size: '25x52x15 mm', serialNumber: 'SN-9', comment: 'Låg överst' }],
+    })
+  })
+
+  it('serverns fel for ett extra lager visas vid faltet', async () => {
+    await openReceiving({
+      'GET /api/orders/by-number/RO-1001': () => json(receivingOrder([bearing(1, 'SN-1')])),
+      'POST /api/orders/7/receive': () =>
+        json(
+          { status: 400, errors: { 'extraBearings[0].comment': ['Skriv varför lagret finns med.'] } },
+          400,
+        ),
+    })
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('button', { name: 'Lägg till lager som inte stod på ordern' }))
+
+    await u.click(screen.getByRole('button', { name: 'Bekräfta mottagning' }))
+
+    const comment = within(screen.getByRole('group', { name: 'Extra lager 1' })).getByLabelText('Kommentar')
+    await screen.findByText('Skriv varför lagret finns med.')
+    expect(comment).toHaveAccessibleDescription('Skriv varför lagret finns med.')
+  })
+
+  it('en order som redan ar mottagen visas utan kryssrutor', async () => {
+    await openReceiving({
+      'GET /api/orders/by-number/RO-1001': () =>
+        json(
+          receivingOrder(
+            [bearing(1, 'SN-1', 'Received'), bearing(2, 'SN-2', 'Missing')],
+            '2026-12-12T13:05:00Z',
+          ),
+        ),
+    })
+
+    expect(await screen.findByText(/Ordern togs emot 2026-12-12/)).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Bekräfta mottagning' })).not.toBeInTheDocument()
+  })
+
+  it('om nagon annan hann forst visas det och sidan laddas om', async () => {
+    let lookups = 0
+    await openReceiving({
+      'GET /api/orders/by-number/RO-1001': () =>
+        ++lookups === 1
+          ? json(receivingOrder(threeBearings()))
+          : json(receivingOrder([bearing(1, 'SN-1', 'Received')], '2026-12-12T13:05:00Z')),
+      'POST /api/orders/7/receive': () => json({ status: 409, detail: 'Ordern är redan mottagen.' }, 409),
+    })
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('checkbox', { name: /SN-1/ }))
+
+    await u.click(screen.getByRole('button', { name: 'Bekräfta mottagning' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ordern är redan mottagen.')
+    expect(await screen.findByText(/Ordern togs emot 2026-12-12/)).toBeInTheDocument()
+  })
+
+  it('okant ordernummer visar Ingen order med det numret', async () => {
+    await openReceiving({
+      'GET /api/orders/by-number/RO-1001': () =>
+        json({ status: 404, detail: 'Ingen order med det numret' }, 404),
+    })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ingen order med det numret')
+  })
+})
