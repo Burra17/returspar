@@ -8,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddJwtAuthentication();
 builder.Services.AddAuthRateLimiting(builder.Configuration);
@@ -34,11 +35,10 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
 }
-else
-{
-    // Inga stacktraces i drift, bara ProblemDetails.
-    app.UseExceptionHandler();
-}
+
+// Valideringsfel blir 400 med felen per fält (ValidationExceptionHandler). Alla andra fel blir 500 med
+// ProblemDetails, utan stacktrace. Körs även lokalt, så att felen ser likadana ut överallt.
+app.UseExceptionHandler();
 
 // Fel utan egen kropp, till exempel 401 och 403 från inloggningsskyddet, får en ProblemDetails-kropp.
 app.UseStatusCodePages();

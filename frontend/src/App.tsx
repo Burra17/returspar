@@ -3,6 +3,7 @@ import { AppLayout } from './auth/AppLayout'
 import { AuthProvider } from './auth/AuthProvider'
 import { LoginPage } from './auth/LoginPage'
 import { RequireRole } from './auth/RequireRole'
+import { NewOrderPage } from './orders/NewOrderPage'
 import { OrderListPage, OverviewPage, WorkQueuePage } from './pages/StartPages'
 
 export default function App() {
@@ -14,6 +15,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route element={<RequireRole role="Kund" />}>
             <Route path="/ordrar" element={<OrderListPage />} />
+            <Route path="/ordrar/ny" element={<NewOrderPage />} />
           </Route>
           <Route element={<RequireRole role="Tekniker" />}>
             <Route path="/arbetsko" element={<WorkQueuePage />} />

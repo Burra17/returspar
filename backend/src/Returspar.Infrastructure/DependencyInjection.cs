@@ -1,11 +1,16 @@
 using System.Text;
+using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Returspar.Application.Auth;
+using Returspar.Application.Bearings;
+using Returspar.Application.Orders;
 using Returspar.Infrastructure.Auth;
+using Returspar.Infrastructure.Bearings;
+using Returspar.Infrastructure.Orders;
 using Returspar.Infrastructure.Persistence;
 
 namespace Returspar.Infrastructure;
@@ -55,6 +60,10 @@ public static class DependencyInjection
         services.AddSingleton<TokenIssuer>();
         services.AddScoped<RefreshTokenService>();
         services.AddScoped<IAuthService, AuthService>();
+
+        services.AddScoped<IValidator<CreateOrderRequest>, CreateOrderValidator>();
+        services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IBearingTypeService, BearingTypeService>();
 
         return services;
     }
