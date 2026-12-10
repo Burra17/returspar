@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router'
 import { useAuth } from '../auth/auth'
-import { statusLabel } from './status'
+import { formatStatusCounts } from './status'
 
 type OrderSummary = {
   id: number
@@ -40,14 +40,14 @@ export function OrderListPage() {
         </div>
       )}
 
-      {orders.data?.length === 0 && (
+      {!orders.isError && orders.data?.length === 0 && (
         <div>
           <p>Inga ordrar än</p>
           <Link to="/ordrar/ny">Skapa din första</Link>
         </div>
       )}
 
-      {orders.data && orders.data.length > 0 && (
+      {!orders.isError && orders.data && orders.data.length > 0 && (
         <table className="order-table">
           <thead>
             <tr>
@@ -65,11 +65,7 @@ export function OrderListPage() {
                 <td>{order.customerReference ?? '–'}</td>
                 <td>{new Date(order.createdAt).toLocaleDateString('sv-SE')}</td>
                 <td>{order.bearingCount}</td>
-                <td>
-                  {Object.entries(order.statusCounts)
-                    .map(([status, count]) => `${count} ${statusLabel(status)}`)
-                    .join(' · ')}
-                </td>
+                <td>{formatStatusCounts(order.statusCounts)}</td>
               </tr>
             ))}
           </tbody>

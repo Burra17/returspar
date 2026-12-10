@@ -34,7 +34,8 @@ public sealed class OrderService(
                 o.CustomerReference,
                 o.CreatedAt,
                 o.Statuses.Count,
-                o.Statuses.GroupBy(s => s.ToString()).ToDictionary(g => g.Key, g => g.Count())))
+                // I statusflödets ordning, som enumen: Registrerad före Mottagen och så vidare.
+                o.Statuses.Order().GroupBy(s => s.ToString()).ToDictionary(g => g.Key, g => g.Count())))
             .ToList();
     }
 

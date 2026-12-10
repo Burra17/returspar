@@ -12,7 +12,8 @@ namespace Returspar.Infrastructure.Persistence;
 public class RetursparDbContext(DbContextOptions<RetursparDbContext> options, ICurrentUser currentUser)
     : IdentityDbContext<AppUser>(options)
 {
-    // Läses av filtret vid varje fråga, så att varje anrop filtreras på sin egen användare.
+    // Läses av filtret vid varje fråga, så att varje anrop filtreras på sin egen användare. Kräver en ny
+    // DbContext per anrop (AddDbContext). Byt inte till AddDbContextPool: då delas ICurrentUser mellan anrop.
     private bool SeesAllCustomers => currentUser.SeesAllCustomers;
     private int? CurrentCustomerId => currentUser.CustomerId;
 
@@ -27,7 +28,7 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options, IC
         ConfigureOrders(modelBuilder);
 
         // US-1.2, MB-1: en kund ser bara sitt eget företags ordrar, i varje fråga, även om någon glömmer en Where.
-        // Saknar kundens token ett företag blir CurrentCustomerId null, och då matchar ingen order. Personal ser allt.
+        // Personal ser allt. Alla andra, även en kund utan företag i sin token, har CurrentCustomerId null och ser inget.
         modelBuilder.Entity<ReturnOrder>()
             .HasQueryFilter(o => SeesAllCustomers || o.CustomerId == CurrentCustomerId);
 

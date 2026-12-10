@@ -29,11 +29,11 @@ public class OrderListTests(PostgresApiFactory factory) : IClassFixture<Postgres
 
         var orders = await GetOrdersAsync(client);
 
-        var numbers = orders.Select(o => o.GetProperty("orderNumber").GetString()).ToList();
+        var numbers = orders.Select(OrderNumber).ToList();
         var mine = numbers.Where(n => n == first || n == second || n == third).ToList();
         Assert.Equal([third, second, first], mine);
 
-        var newest = orders.Single(o => o.GetProperty("orderNumber").GetString() == third);
+        var newest = orders.Single(o => OrderNumber(o) == third);
         Assert.Equal(3, newest.GetProperty("bearingCount").GetInt32());
         Assert.Equal(3, newest.GetProperty("statusCounts").GetProperty("Registered").GetInt32());
         Assert.Equal("IO-1", newest.GetProperty("customerReference").GetString());
@@ -48,7 +48,7 @@ public class OrderListTests(PostgresApiFactory factory) : IClassFixture<Postgres
 
         var orders = await GetOrdersAsync(await factory.CreateLoggedInClientAsync(Customer));
 
-        Assert.Contains(orders, o => o.GetProperty("orderNumber").GetString() == orderNumber);
+        Assert.Contains(orders, o => OrderNumber(o) == orderNumber);
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public class OrderListTests(PostgresApiFactory factory) : IClassFixture<Postgres
 
         var orders = await GetOrdersAsync(client);
 
-        var numbers = orders.Select(o => o.GetProperty("orderNumber").GetString()).ToList();
+        var numbers = orders.Select(OrderNumber).ToList();
         Assert.Contains(mine, numbers);
         Assert.DoesNotContain(theirs, numbers);
     }
@@ -88,6 +88,8 @@ public class OrderListTests(PostgresApiFactory factory) : IClassFixture<Postgres
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
+
+    private static string? OrderNumber(JsonElement order) => order.GetProperty("orderNumber").GetString();
 
     private static async Task<List<JsonElement>> GetOrdersAsync(HttpClient client)
     {
