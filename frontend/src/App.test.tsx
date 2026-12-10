@@ -1,5 +1,5 @@
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -638,5 +638,95 @@ describe('US-2.1 Ta emot en order', () => {
     })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ingen order med det numret')
+  })
+})
+
+describe('US-2.4 Arbetskö', () => {
+  const card = (
+    bearingId: number,
+    serialNumber: string,
+    daysWaiting: number,
+    startedAt: string | null = null,
+  ) => ({
+    bearingId,
+    serialNumber,
+    bearingTypeName: '6205 Spårkullager',
+    customerName: 'Nordverk AB',
+    orderNumber: 'RO-1001',
+    receivedAt: '2026-12-05T08:00:00Z',
+    daysWaiting,
+    startedAt,
+  })
+  const queue = (mine: ReturnType<typeof card>[], waiting: ReturnType<typeof card>[]) =>
+    json({ mine, waiting })
+
+  // Inloggad tekniker på arbetskön.
+  async function openQueue(handlers: Record<string, Handler>) {
+    const api = fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user('Tekniker'),
+      ...handlers,
+    })
+    renderApp('/login')
+    await logIn()
+    return api
+  }
+
+  it('kon visar mina paborjade overst och vantande aldst forst med dagar', async () => {
+    await openQueue({
+      'GET /api/bearings/queue': () =>
+        queue([card(1, 'SN-M', 3, '2026-12-10T09:12:00Z')], [card(2, 'SN-A', 5), card(3, 'SN-B', 1)]),
+    })
+
+    const mine = await screen.findByRole('region', { name: 'Mina påbörjade' })
+    expect(within(mine).getByRole('listitem')).toHaveTextContent('SN-M')
+    expect(within(mine).getByRole('button', { name: 'Fortsätt SN-M' })).toBeInTheDocument()
+    const waiting = screen.getByRole('region', { name: 'Väntar på inspektion (äldst först)' })
+    const cards = within(waiting).getAllByRole('listitem')
+    expect(cards[0]).toHaveTextContent('SN-A')
+    expect(cards[0]).toHaveTextContent('5 dagar')
+    expect(cards[0]).toHaveTextContent('Nordverk AB')
+    expect(cards[1]).toHaveTextContent('SN-B')
+    expect(cards[1]).toHaveTextContent('1 dag')
+  })
+
+  it('starta skickar anropet och lagret flyttar till mina paborjade', async () => {
+    let started = false
+    const api = await openQueue({
+      'GET /api/bearings/queue': () =>
+        started ? queue([card(2, 'SN-A', 5, '2026-12-10T10:00:00Z')], []) : queue([], [card(2, 'SN-A', 5)]),
+      'POST /api/bearings/2/start': () => {
+        started = true
+        return json(card(2, 'SN-A', 5, '2026-12-10T10:00:00Z'))
+      },
+    })
+    const u = userEvent.setup()
+
+    await u.click(await screen.findByRole('button', { name: 'Starta SN-A' }))
+
+    const mine = await screen.findByRole('region', { name: 'Mina påbörjade' })
+    expect(within(mine).getByRole('listitem')).toHaveTextContent('SN-A')
+    expect(api.callsTo('POST /api/bearings/2/start')).toBe(1)
+  })
+
+  it('ett lager som en kollega hann ta visar vem och kon laddas om', async () => {
+    const api = await openQueue({
+      'GET /api/bearings/queue': () => queue([], [card(2, 'SN-A', 5)]),
+      'POST /api/bearings/2/start': () =>
+        json({ status: 403, detail: 'Lagret ägs av tekniker2@returspar.example.' }, 403),
+    })
+    const u = userEvent.setup()
+
+    await u.click(await screen.findByRole('button', { name: 'Starta SN-A' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Lagret ägs av tekniker2@returspar.example.')
+    await waitFor(() => expect(api.callsTo('GET /api/bearings/queue')).toBe(2))
+  })
+
+  it('en tom ko visar att inga lager vantar', async () => {
+    await openQueue({ 'GET /api/bearings/queue': () => queue([], []) })
+
+    expect(await screen.findByText('Inga lager väntar på inspektion.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Mina påbörjade' })).not.toBeInTheDocument()
   })
 })

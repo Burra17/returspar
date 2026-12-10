@@ -168,6 +168,9 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                     b.Property<int>("BearingTypeId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("OwnerId")
+                        .HasColumnType("text");
+
                     b.Property<string>("ReceiptComment")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -188,17 +191,30 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BearingTypeId");
 
+                    b.HasIndex("OwnerId");
+
                     b.HasIndex("ReturnOrderId", "SerialNumber")
                         .IsUnique();
+
+                    b.HasIndex("Status", "OwnerId", "ReceivedAt");
 
                     b.ToTable("Bearing");
                 });
@@ -554,6 +570,11 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BearingTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Returspar.Infrastructure.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Returspar.Domain.Orders.ReturnOrder", null)
                         .WithMany("Bearings")
