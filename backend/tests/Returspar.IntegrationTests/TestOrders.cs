@@ -48,6 +48,23 @@ internal static class TestOrders
         return id;
     }
 
+    // Ett inspekterat lager med beslutet som teknikern med den e-posten har fattat. Svarar med lagrets id.
+    public static async Task<int> CreateDecidedBearingAsync(
+        this PostgresApiFactory factory, string serial, string outcome = "Refurbish", string decidedBy = Technician)
+    {
+        var id = await factory.CreateStartedBearingAsync(serial, decidedBy);
+        object decision = outcome switch
+        {
+            "Refurbish" => new { damageClass = 1, outcome },
+            "Repair" => new { damageClass = 3, outcome, damageTypes = new[] { "Wear" } },
+            _ => new { damageClass = 4, outcome, damageTypes = new[] { "Cracking" } },
+        };
+        var tech = await factory.CreateLoggedInClientAsync(decidedBy);
+        Assert.Equal(HttpStatusCode.Created,
+            (await tech.PostAsJsonAsync($"/api/bearings/{id}/decisions", decision)).StatusCode);
+        return id;
+    }
+
     public static async Task<string> UserIdAsync(this PostgresApiFactory factory, string email)
     {
         await using var db = DirectDb.Context(factory);

@@ -9,7 +9,8 @@ namespace Returspar.Infrastructure.Inspection;
 
 public sealed class InspectionService(
     RetursparDbContext db,
-    IValidator<RecordDecisionRequest> validator,
+    IValidator<RecordDecisionRequest> decisionValidator,
+    IValidator<MoveBearingRequest> moveValidator,
     TimeProvider time) : IInspectionService
 {
     public async Task<InspectionResponse?> GetAsync(int bearingId, CancellationToken cancellationToken)
@@ -43,7 +44,7 @@ public sealed class InspectionService(
         }
 
         return new InspectionResponse(row.Id, row.SerialNumber, row.Size, row.TypeName, row.CustomerName,
-            row.OrderNumber, row.Status.ToString(), row.ReceivedAt, row.StartedAt, row.OwnerId, row.OwnerEmail,
+            row.OrderNumber, row.Status.ToString(), default, row.ReceivedAt, row.StartedAt, row.OwnerId, row.OwnerEmail,
             row.ReceiptComment, row.Decision is null ? null : DecisionResponse.From(row.Decision));
     }
 
@@ -67,7 +68,7 @@ public sealed class InspectionService(
             throw await db.OwnedByAsync(bearing.OwnerId, cancellationToken);
         }
 
-        await validator.ValidateAndThrowAsync(request, cancellationToken);
+        await decisionValidator.ValidateAndThrowAsync(request, cancellationToken);
 
         bearing.Decide(request.ToNewDecision(), technicianId, time.GetUtcNow());
 
@@ -83,4 +84,8 @@ public sealed class InspectionService(
 
         return await GetAsync(bearingId, cancellationToken);
     }
+
+    public Task<InspectionResponse?> MoveAsync(
+        int bearingId, MoveBearingRequest request, string technicianId, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 }

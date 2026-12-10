@@ -25,7 +25,8 @@ public sealed class WorkQueueService(RetursparDbContext db, TimeProvider time) :
         var now = time.GetUtcNow();
         return new WorkQueueResponse(
             mine.Select(c => WithDaysWaiting(c, now)).ToList(),
-            waiting.Select(c => WithDaysWaiting(c, now)).ToList());
+            waiting.Select(c => WithDaysWaiting(c, now)).ToList(),
+            []);
     }
 
     public async Task<QueueCard?> StartAsync(int bearingId, string technicianId, CancellationToken cancellationToken)

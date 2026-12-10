@@ -60,6 +60,11 @@ public class Bearing
         RequireStatus(BearingStatus.Received);
     }
 
+    // Ägaren flyttar lagret till nästa steg efter beslutet (US-2.6, UC-3 steg 6). Beslutet avgör vägen:
+    // Renovera och Reparera går via Under arbete till Skickad tillbaka, Skrota direkt till Skrotad.
+    public void MoveTo(BearingStatus next, string technicianId, DateTimeOffset now) =>
+        throw new NotImplementedException();
+
     // Teknikern tar ett mottaget lager från kön. Statusen ändras inte: lagret är fortfarande Mottaget tills
     // beslutet är fattat. Samma tekniker kan starta igen (Fortsätt), men inte ta en kollegas lager. Här
     // kontrolleras statusen först: ett lager som har gått vidare i flödet kan ingen starta (409).

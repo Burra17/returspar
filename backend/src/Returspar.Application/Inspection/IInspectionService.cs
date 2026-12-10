@@ -9,4 +9,9 @@ public interface IInspectionService
     // lagret inte är mottaget, till exempel för att beslutet redan är fattat.
     Task<InspectionResponse?> DecideAsync(
         int bearingId, RecordDecisionRequest request, string technicianId, CancellationToken cancellationToken);
+
+    // US-2.6: nästa steg efter beslutet. Samma fel som DecideAsync: 403 för en kollegas lager och 409 för ett
+    // steg som inte följer statusflödet eller beslutet.
+    Task<InspectionResponse?> MoveAsync(
+        int bearingId, MoveBearingRequest request, string technicianId, CancellationToken cancellationToken);
 }

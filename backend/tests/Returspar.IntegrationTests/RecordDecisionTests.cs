@@ -275,6 +275,7 @@ public class RecordDecisionTests(PostgresApiFactory factory) : IClassFixture<Pos
         var service = new InspectionService(
             DirectDb.Context(factory, new RunBeforeFirstSaveInterceptor(() => DecideDirectlyAsync(id, technicianId))),
             new RecordDecisionValidator(),
+            new MoveBearingValidator(),
             TimeProvider.System);
 
         await Assert.ThrowsAsync<InvalidStatusTransitionException>(() => service.DecideAsync(id,
