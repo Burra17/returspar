@@ -325,7 +325,10 @@ describe('US-1.1 Skicka in returorder', () => {
   it('felet foljer med raden nar en rad ovanfor tas bort', async () => {
     await openNewOrder({
       '/api/orders': () =>
-        json({ status: 400, errors: { 'bearings[1].serialNumber': ['Serienumret finns redan i ordern.'] } }, 400),
+        json(
+          { status: 400, errors: { 'bearings[1].serialNumber': ['Serienumret finns redan i ordern.'] } },
+          400,
+        ),
     })
     const u = userEvent.setup()
     await fillRow(1, '6205 Spårkullager', '25x52x15 mm', 'SN-1')

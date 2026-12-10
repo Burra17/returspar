@@ -44,7 +44,8 @@ export function NewOrderPage() {
 
   const errors: FieldErrors = submitOrder.error instanceof ApiError ? submitOrder.error.errors : {}
   const orderErrors = [...(errors[''] ?? []), ...(errors.bearings ?? [])]
-  const requestError = submitOrder.isError && Object.keys(errors).length === 0 ? errorMessage(submitOrder.error) : null
+  const requestError =
+    submitOrder.isError && Object.keys(errors).length === 0 ? errorMessage(submitOrder.error) : null
 
   // API:t anger raden med dess plats i listan som skickades. Felet hittas via radens nyckel, så att det
   // följer med raden om kunden tar bort en rad ovanför innan nästa försök.
@@ -80,7 +81,11 @@ export function NewOrderPage() {
         </Field>
         <Field label="Er referens (frivillig)" error={errors.customerReference?.[0]}>
           {(props) => (
-            <input {...props} value={customerReference} onChange={(e) => setCustomerReference(e.target.value)} />
+            <input
+              {...props}
+              value={customerReference}
+              onChange={(e) => setCustomerReference(e.target.value)}
+            />
           )}
         </Field>
 
@@ -105,7 +110,11 @@ export function NewOrderPage() {
             </Field>
             <Field label="Storlek" error={rowError(row.key, 'size')}>
               {(props) => (
-                <input {...props} value={row.size} onChange={(e) => updateRow(row.key, { size: e.target.value })} />
+                <input
+                  {...props}
+                  value={row.size}
+                  onChange={(e) => updateRow(row.key, { size: e.target.value })}
+                />
               )}
             </Field>
             <Field label="Serienummer" error={rowError(row.key, 'serialNumber')}>
@@ -117,7 +126,10 @@ export function NewOrderPage() {
                 />
               )}
             </Field>
-            <button type="button" onClick={() => setRows((current) => current.filter((r) => r.key !== row.key))}>
+            <button
+              type="button"
+              onClick={() => setRows((current) => current.filter((r) => r.key !== row.key))}
+            >
               Ta bort
             </button>
           </fieldset>
@@ -170,7 +182,11 @@ function Field({
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? errorId : undefined })}
+      {children({
+        id,
+        'aria-invalid': error ? true : undefined,
+        'aria-describedby': error ? errorId : undefined,
+      })}
       {error && (
         <p id={errorId} className="field-error">
           {error}
