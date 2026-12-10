@@ -60,6 +60,12 @@ public class ReturnOrderTests
         Assert.Throws<DomainRuleException>(() => Create([new NewBearing(1, "25x52x15 mm", " ")]));
     }
 
+    [Fact]
+    public void Lager_utan_lagertyp_gar_inte_att_skapa()
+    {
+        Assert.Throws<DomainRuleException>(() => Create([new NewBearing(0, "25x52x15 mm", "SN-1")]));
+    }
+
     private static ReturnOrder Create(IReadOnlyCollection<NewBearing> bearings) =>
         ReturnOrder.Create(7, "user-1", "Anna Andersson", "IO-55", bearings, Now);
 }

@@ -160,6 +160,7 @@ public class CreateOrderTests(PostgresApiFactory factory) : IClassFixture<Postgr
         {
             contactPerson = "Anna Andersson",
             customerId = otherCustomerId,
+            status = "ReturnedToCustomer",
             bearings = new[]
             {
                 new { bearingTypeId = typeId, size = "25x52x15 mm", serialNumber = "SN-700", status = "ReturnedToCustomer" },
@@ -171,6 +172,28 @@ public class CreateOrderTests(PostgresApiFactory factory) : IClassFixture<Postgr
         var order = await LoadOrderAsync(orderNumber!);
         Assert.Equal(await CustomerIdAsync("Nordverk AB"), order.CustomerId);
         Assert.Equal("Registered", Assert.Single(order.Bearings).Status.ToString());
+    }
+
+    [Fact]
+    public async Task Tom_rad_i_listan_ger_400_och_inte_serverfel()
+    {
+        var client = await factory.CreateLoggedInClientAsync(Customer);
+
+        var response = await client.PostAsJsonAsync("/api/orders",
+            new { contactPerson = "Anna Andersson", bearings = new object?[] { null } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await ErrorsAsync(response)).TryGetProperty("bearings[0]", out _));
+    }
+
+    [Fact]
+    public async Task Utan_inloggning_ger_401()
+    {
+        // UC-1 4d: sessionen har gått ut.
+        var response = await factory.CreateClient().PostAsJsonAsync("/api/orders",
+            new { contactPerson = "Anna Andersson", bearings = Array.Empty<object>() });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Theory]

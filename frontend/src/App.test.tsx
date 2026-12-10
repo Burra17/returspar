@@ -322,6 +322,41 @@ describe('US-1.1 Skicka in returorder', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Lägg till minst ett lager.')
   })
 
+  it('felet foljer med raden nar en rad ovanfor tas bort', async () => {
+    await openNewOrder({
+      '/api/orders': () =>
+        json({ status: 400, errors: { 'bearings[1].serialNumber': ['Serienumret finns redan i ordern.'] } }, 400),
+    })
+    const u = userEvent.setup()
+    await fillRow(1, '6205 Spårkullager', '25x52x15 mm', 'SN-1')
+    await u.click(screen.getByRole('button', { name: 'Lägg till lager' }))
+    await fillRow(2, '6205 Spårkullager', '25x52x15 mm', 'SN-1')
+    await u.click(screen.getByRole('button', { name: 'Skicka order' }))
+    await screen.findByText('Serienumret finns redan i ordern.')
+
+    await u.click(within(row(1)).getByRole('button', { name: 'Ta bort' }))
+
+    // Raden med felet är nu rad 1, och felet ska stå kvar på den och inte hamna på någon annan.
+    const serial = within(row(1)).getByLabelText('Serienummer')
+    expect(serial).toHaveValue('SN-1')
+    expect(serial).toHaveAccessibleDescription('Serienumret finns redan i ordern.')
+    expect(screen.getAllByText('Serienumret finns redan i ordern.')).toHaveLength(1)
+  })
+
+  it('utgangen session nar ordern skickas leder till inloggningen', async () => {
+    // UC-1 4d: servern nekar både anropet och förnyelsen.
+    await openNewOrder({
+      '/api/orders': () => json({ status: 401 }, 401),
+      '/api/auth/refresh': () => json({ status: 401, detail: 'Logga in igen' }, 401),
+    })
+    const u = userEvent.setup()
+
+    await u.type(screen.getByLabelText('Kontaktperson'), 'Anna Andersson')
+    await u.click(screen.getByRole('button', { name: 'Skicka order' }))
+
+    expect(await screen.findByRole('button', { name: 'Logga in' })).toBeInTheDocument()
+  })
+
   it('avbryt gar tillbaka till Mina ordrar utan att skicka nagot', async () => {
     const api = await openNewOrder()
 
