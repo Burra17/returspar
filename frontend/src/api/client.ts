@@ -41,3 +41,12 @@ export async function apiFetch<T>(
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
+
+// Text för användaren när ett anrop misslyckas. Serverns förklaring visas bara för fel i anropet (4xx).
+export function errorMessage(error: Error) {
+  if (error instanceof ApiError) {
+    if (error.status < 500 && error.detail) return error.detail
+    return 'Något gick fel. Försök igen.'
+  }
+  return 'Kunde inte nå servern. Försök igen om en stund.'
+}

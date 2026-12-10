@@ -1,5 +1,5 @@
 using FluentValidation;
-using Returspar.Domain.Bearings;
+using Returspar.Application.Bearings;
 using Returspar.Domain.Orders;
 
 namespace Returspar.Application.Orders;
@@ -28,32 +28,9 @@ public sealed class CreateOrderValidator : AbstractValidator<CreateOrderRequest>
         // En tom rad (null i listan) blir ett fel på raden i stället för ett serverfel.
         RuleForEach(o => o.Bearings)
             .NotNull().WithMessage("Raden är tom.")
-            .ChildRules(bearing =>
-            {
-                bearing.RuleFor(b => b.BearingTypeId).GreaterThan(0).WithMessage("Välj lagertyp.");
-                bearing.RuleFor(b => b.Size)
-                    .NotEmpty().WithMessage("Ange storlek.")
-                    .MaximumLength(Bearing.SizeMaxLength)
-                    .WithMessage($"Storleken får vara högst {Bearing.SizeMaxLength} tecken.");
-                bearing.RuleFor(b => b.SerialNumber)
-                    .NotEmpty().WithMessage("Ange serienummer.")
-                    .MaximumLength(Bearing.SerialNumberMaxLength)
-                    .WithMessage($"Serienumret får vara högst {Bearing.SerialNumberMaxLength} tecken.");
-            });
+            .SetValidator(new BearingRowValidator<CreateOrderBearing>());
 
-        // Samma serienummer två gånger: felet hamnar på den senare raden, så att kunden ser vilken som ska ändras.
-        // Mellanslag och stora eller små bokstäver räknas inte, precis som i domänen.
         RuleFor(o => o.Bearings).Custom((bearings, context) =>
-        {
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (var i = 0; i < (bearings?.Count ?? 0); i++)
-            {
-                var serial = bearings![i]?.SerialNumber?.Trim();
-                if (!string.IsNullOrEmpty(serial) && !seen.Add(serial))
-                {
-                    context.AddFailure($"Bearings[{i}].SerialNumber", "Serienumret finns redan i ordern.");
-                }
-            }
-        });
+            context.AddDuplicateSerialNumberFailures(bearings, "Bearings"));
     }
 }

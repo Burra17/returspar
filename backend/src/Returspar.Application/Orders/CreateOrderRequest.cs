@@ -1,3 +1,5 @@
+using Returspar.Application.Bearings;
+
 namespace Returspar.Application.Orders;
 
 // US-1.1. Fälten är nullbara så att valideringen, och inte modellbindningen, säger vad som saknas.
@@ -7,6 +9,6 @@ public sealed record CreateOrderRequest(
     string? CustomerReference,
     IReadOnlyList<CreateOrderBearing?>? Bearings);
 
-public sealed record CreateOrderBearing(int BearingTypeId, string? Size, string? SerialNumber);
+public sealed record CreateOrderBearing(int BearingTypeId, string? Size, string? SerialNumber) : IBearingRow;
 
 public sealed record CreateOrderResponse(int Id, string OrderNumber);

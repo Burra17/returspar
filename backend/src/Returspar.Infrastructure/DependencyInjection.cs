@@ -8,9 +8,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Returspar.Application.Auth;
 using Returspar.Application.Bearings;
 using Returspar.Application.Orders;
+using Returspar.Application.Receiving;
 using Returspar.Infrastructure.Auth;
 using Returspar.Infrastructure.Bearings;
 using Returspar.Infrastructure.Orders;
+using Returspar.Infrastructure.Receiving;
 using Returspar.Infrastructure.Persistence;
 
 namespace Returspar.Infrastructure;
@@ -64,6 +66,9 @@ public static class DependencyInjection
         services.AddScoped<IValidator<CreateOrderRequest>, CreateOrderValidator>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IBearingTypeService, BearingTypeService>();
+
+        services.AddScoped<IValidator<ReceiveOrderRequest>, ReceiveOrderValidator>();
+        services.AddScoped<IReceivingService, ReceivingService>();
 
         return services;
     }

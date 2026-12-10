@@ -68,6 +68,11 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options, IC
             order.HasOne<AppUser>().WithMany().HasForeignKey(o => o.CreatedById).OnDelete(DeleteBehavior.Restrict);
             order.HasMany(o => o.Bearings).WithOne().HasForeignKey(b => b.ReturnOrderId);
             order.Navigation(o => o.Bearings).UsePropertyAccessMode(PropertyAccessMode.Field);
+            order.HasOne<AppUser>().WithMany().HasForeignKey(o => o.ReceivedById).OnDelete(DeleteBehavior.Restrict);
+
+            // Postgres xmin som version: två tekniker som tar emot samma order samtidigt ger en vinnare och
+            // en DbUpdateConcurrencyException för den andra (US-2.1, 409).
+            order.Property<uint>("Version").IsRowVersion();
         });
 
         modelBuilder.Entity<Bearing>(bearing =>
@@ -77,6 +82,17 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options, IC
             bearing.Property(b => b.Status).HasConversion<string>().HasMaxLength(30);
             bearing.HasIndex(b => new { b.ReturnOrderId, b.SerialNumber }).IsUnique();
             bearing.HasOne<BearingType>().WithMany().HasForeignKey(b => b.BearingTypeId).OnDelete(DeleteBehavior.Restrict);
+            bearing.Property(b => b.ReceiptComment).HasMaxLength(Bearing.ReceiptCommentMaxLength);
+            bearing.HasMany(b => b.StatusChanges).WithOne().HasForeignKey(c => c.BearingId);
+            bearing.Navigation(b => b.StatusChanges).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<StatusChange>(change =>
+        {
+            change.Property(c => c.FromStatus).HasConversion<string>().HasMaxLength(30);
+            change.Property(c => c.ToStatus).HasConversion<string>().HasMaxLength(30);
+            change.HasOne<AppUser>().WithMany().HasForeignKey(c => c.ChangedById).OnDelete(DeleteBehavior.Restrict);
+            change.HasIndex(c => new { c.BearingId, c.ChangedAt });
         });
 
         // Lagertyperna är referensdata, lika lokalt, i testerna och i drift. Påhittade typer och vikter.

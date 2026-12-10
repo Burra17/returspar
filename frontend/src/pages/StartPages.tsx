@@ -1,10 +1,40 @@
-// Startvyerna för teknikern och centrumchefen. Innehållet kommer med sina egna storyer:
-// arbetskön (US-2.x) och översikten (US-3.x). Kundens orderlista ligger i orders/OrderListPage.
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
+
+// Startvyerna för teknikern och centrumchefen. Arbetskön får sin lista med US-2.4 och översikten med
+// US-3.x. Kundens orderlista ligger i orders/OrderListPage.
 
 export function WorkQueuePage() {
+  const navigate = useNavigate()
+  const [orderNumber, setOrderNumber] = useState('')
+
+  // US-2.1: teknikern skriver ordernumret från följesedeln i paketet.
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    const trimmed = orderNumber.trim()
+    if (trimmed) navigate(`/mottagning/${encodeURIComponent(trimmed)}`)
+  }
+
   return (
     <main>
       <h1>Arbetskö</h1>
+
+      <form onSubmit={handleSubmit} className="order-form">
+        <h2>Ta emot order</h2>
+        <div className="field">
+          <label htmlFor="receive-order-number">Ordernummer</label>
+          <input
+            id="receive-order-number"
+            placeholder="RO-1001"
+            value={orderNumber}
+            onChange={(e) => setOrderNumber(e.target.value)}
+          />
+        </div>
+        <div className="form-actions">
+          <button type="submit">Sök order</button>
+        </div>
+      </form>
+
       <p>Här visas lagren som väntar på dig.</p>
     </main>
   )
