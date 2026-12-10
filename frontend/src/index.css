@@ -59,3 +59,17 @@ main {
   padding: 8px;
   text-align: left;
 }
+
+.order-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.order-facts dt {
+  font-weight: 600;
+}
+
+.order-facts dd {
+  margin: 0;
+}

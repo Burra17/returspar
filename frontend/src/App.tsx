@@ -6,6 +6,7 @@ import { RequireRole } from './auth/RequireRole'
 import { NewOrderPage } from './orders/NewOrderPage'
 import { OrderListPage } from './orders/OrderListPage'
 import { OverviewPage, WorkQueuePage } from './pages/StartPages'
+import { ReceivingPage } from './receiving/ReceivingPage'
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
           </Route>
           <Route element={<RequireRole role="Tekniker" />}>
             <Route path="/arbetsko" element={<WorkQueuePage />} />
+            <Route path="/mottagning/:orderNumber" element={<ReceivingPage />} />
           </Route>
           <Route element={<RequireRole role="Centrumchef" />}>
             <Route path="/oversikt" element={<OverviewPage />} />

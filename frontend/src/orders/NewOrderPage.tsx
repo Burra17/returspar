@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ApiError, type FieldErrors } from '../api/client'
+import { ApiError, errorMessage, type FieldErrors } from '../api/client'
 import { useAuth } from '../auth/auth'
+import { Field } from '../forms/Field'
 
 type BearingType = { id: number; name: string }
 type Row = { key: number; bearingTypeId: string; size: string; serialNumber: string }
@@ -158,48 +159,4 @@ export function NewOrderPage() {
       </form>
     </main>
   )
-}
-
-type ControlProps = {
-  id: string
-  'aria-invalid': true | undefined
-  'aria-describedby': string | undefined
-}
-
-// Etikett, fel och kopplingen mellan dem för ett fält. Själva kontrollen (input eller select) får sina
-// attribut av Field, så att felet alltid läses upp tillsammans med fältet.
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string
-  error: string | undefined
-  children: (props: ControlProps) => ReactNode
-}) {
-  const id = useId()
-  const errorId = `${id}-error`
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {children({
-        id,
-        'aria-invalid': error ? true : undefined,
-        'aria-describedby': error ? errorId : undefined,
-      })}
-      {error && (
-        <p id={errorId} className="field-error">
-          {error}
-        </p>
-      )}
-    </div>
-  )
-}
-
-function errorMessage(error: Error) {
-  if (error instanceof ApiError) {
-    if (error.status < 500 && error.detail) return error.detail
-    return 'Något gick fel. Försök igen.'
-  }
-  return 'Kunde inte nå servern. Försök igen om en stund.'
 }

@@ -17,8 +17,10 @@ public class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     // Lösenordet som seedern ger alla testkonton. Bara för testerna, aldrig samma som i drift.
     public const string SeedPassword = "testkonto-losenord-123";
 
-    // API:ts klocka. Testerna kan flytta den framåt med Clock.Advance i stället för att vänta.
-    public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
+    // API:ts klocka. Testerna kan flytta den framåt med Clock.Advance i stället för att vänta. Börjar på en hel
+    // sekund: Postgres sparar mikrosekunder, så en tid med finare upplösning kommer inte tillbaka likadan.
+    public FakeTimeProvider Clock { get; } =
+        new(DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
 
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
