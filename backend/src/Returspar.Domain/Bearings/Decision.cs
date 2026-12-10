@@ -1,3 +1,5 @@
+using Returspar.Domain.Common;
+
 namespace Returspar.Domain.Bearings;
 
 // Det teknikern skickar in när lagret är inspekterat (US-2.2).
@@ -39,5 +41,42 @@ public class Decision
     public bool IsCurrent { get; private set; }
 
     // Kundens regel (svar 5): klass 1–2 renoveras, 3 repareras och 4 skrotas.
-    public static DecisionOutcome SuggestedOutcome(int damageClass) => throw new NotImplementedException();
+    public static DecisionOutcome SuggestedOutcome(int damageClass) => damageClass switch
+    {
+        1 or 2 => DecisionOutcome.Refurbish,
+        3 => DecisionOutcome.Repair,
+        4 => DecisionOutcome.Scrap,
+        _ => throw new DomainRuleException("Välj skadeklass."),
+    };
+
+    // Reglerna för ett beslut i docs/06. Status och ägare kontrollerar lagret.
+    internal static Decision Create(NewDecision decision, string decidedById, DateTimeOffset now)
+    {
+        var suggested = SuggestedOutcome(decision.DamageClass);
+        var deviationReason = Clean(decision.DeviationReason);
+        if (decision.Outcome != suggested && deviationReason is null)
+        {
+            throw new DomainRuleException("Skriv varför du avviker.");
+        }
+
+        if (decision.Outcome != DecisionOutcome.Refurbish && decision.DamageTypes.Count == 0)
+        {
+            throw new DomainRuleException("Välj minst en skadetyp.");
+        }
+
+        return new Decision
+        {
+            DamageClass = decision.DamageClass,
+            Outcome = decision.Outcome,
+            DamageTypes = decision.DamageTypes.Distinct().ToList(),
+            DeviationReason = deviationReason,
+            CustomerComment = Clean(decision.CustomerComment),
+            InternalComment = Clean(decision.InternalComment),
+            DecidedById = decidedById,
+            DecidedAt = now,
+            IsCurrent = true,
+        };
+    }
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

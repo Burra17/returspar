@@ -1,7 +1,6 @@
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using Returspar.Application.Bearings;
 using Returspar.Application.Receiving;
 using Returspar.Domain.Common;
@@ -54,20 +53,13 @@ public sealed class ReceivingService(
         {
             await db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (IsLostRace(ex))
+        catch (DbUpdateException ex) when (LostRace.Is(ex))
         {
             throw new InvalidStatusTransitionException("Ordern är redan mottagen.");
         }
 
         return await LoadResponseAsync(order.Id, cancellationToken);
     }
-
-    // En annan tekniker sparade sin mottagning först. Oftast märks det på versionen (xmin). Har båda lagt till
-    // ett extra lager med samma serienummer kan det unika indexet slå till innan versionen kontrolleras.
-    // Serienumren är redan kontrollerade mot ordern, så en dubblett här kan bara komma från en sådan kapplöpning.
-    private static bool IsLostRace(DbUpdateException exception) =>
-        exception is DbUpdateConcurrencyException
-        || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
     // Det som bara går att kontrollera mot databasen: att lagren hör till ordern, att lagertyperna finns och att
     // ett extra lager inte har ett serienummer som redan står på ordern.

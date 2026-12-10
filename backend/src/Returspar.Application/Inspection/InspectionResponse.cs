@@ -14,6 +14,8 @@ public sealed record InspectionResponse(
     string Status,
     DateTimeOffset? ReceivedAt,
     DateTimeOffset? StartedAt,
+    // Sidan jämför med den inloggade teknikerns id och visar bara formuläret för ägaren.
+    string? OwnerId,
     string? OwnerEmail,
     string? ReceiptComment,
     DecisionResponse? CurrentDecision);
@@ -26,4 +28,9 @@ public sealed record DecisionResponse(
     string? DeviationReason,
     string? CustomerComment,
     string? InternalComment,
-    DateTimeOffset DecidedAt);
+    DateTimeOffset DecidedAt)
+{
+    public static DecisionResponse From(Decision decision) => new(decision.Id, decision.DamageClass, decision.Outcome,
+        decision.DamageTypes, decision.DeviationReason, decision.CustomerComment, decision.InternalComment,
+        decision.DecidedAt);
+}

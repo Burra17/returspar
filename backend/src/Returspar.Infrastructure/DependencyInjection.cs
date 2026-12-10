@@ -74,6 +74,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<ReceiveOrderRequest>, ReceiveOrderValidator>();
         services.AddScoped<IReceivingService, ReceivingService>();
         services.AddScoped<IWorkQueueService, WorkQueueService>();
+        services.AddScoped<IValidator<RecordDecisionRequest>, RecordDecisionValidator>();
         services.AddScoped<IInspectionService, InspectionService>();
 
         return services;

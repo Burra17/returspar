@@ -127,6 +127,17 @@ public class RecordDecisionTests
     }
 
     [Fact]
+    public void En_kollegas_lager_med_beslut_nekas_som_inte_agare()
+    {
+        var bearing = StartedBearing(owner: "tekniker-2");
+        bearing.Decide(Refurbish(damageClass: 1), "tekniker-2", Decided);
+
+        Assert.Throws<NotOwnerException>(() => bearing.Decide(Refurbish(damageClass: 2), Owner, Decided.AddHours(1)));
+
+        Assert.Single(bearing.Decisions);
+    }
+
+    [Fact]
     public void Ett_lager_som_ingen_har_startat_nekas()
     {
         var bearing = ReceivedBearing();

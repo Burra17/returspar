@@ -39,27 +39,40 @@ public class Bearing
     public Decision? CurrentDecision => _decisions.SingleOrDefault(d => d.IsCurrent);
 
     // Ägaren sparar sitt beslut om ett mottaget lager (US-2.2, UC-3 steg 3–5). Lagret blir Inspekterat.
-    public void Decide(NewDecision decision, string technicianId, DateTimeOffset now) =>
-        throw new NotImplementedException();
+    public void Decide(NewDecision decision, string technicianId, DateTimeOffset now)
+    {
+        EnsureCanDecide(technicianId);
+        _decisions.Add(Decision.Create(decision, technicianId, now));
+        ChangeStatus(BearingStatus.Inspected, technicianId, now);
+    }
+
+    // Ägaren kontrolleras före statusen: en kollegas lager ger 403 även när det redan har ett beslut (MB-3).
+    // Servicen anropar den före valideringen, så att en kollega aldrig får 400 för ett lager hen inte äger.
+    // Ett lager med beslut ger 409. Att ändra beslutet kommer med US-2.3.
+    public void EnsureCanDecide(string technicianId)
+    {
+        if (OwnerId is null)
+        {
+            throw new NotOwnerException("Starta inspektionen först.");
+        }
+
+        RejectOtherOwner(technicianId);
+        RequireStatus(BearingStatus.Received);
+    }
 
     // Teknikern tar ett mottaget lager från kön. Statusen ändras inte: lagret är fortfarande Mottaget tills
-    // beslutet är fattat. Samma tekniker kan starta igen (Fortsätt), men inte ta en kollegas lager.
+    // beslutet är fattat. Samma tekniker kan starta igen (Fortsätt), men inte ta en kollegas lager. Här
+    // kontrolleras statusen först: ett lager som har gått vidare i flödet kan ingen starta (409).
     public void Start(string technicianId, DateTimeOffset now)
     {
         RequireStatus(BearingStatus.Received);
+        RejectOtherOwner(technicianId);
 
-        if (OwnerId == technicianId)
+        if (OwnerId is null)
         {
-            return;
+            OwnerId = technicianId;
+            StartedAt = now;
         }
-
-        if (OwnerId is not null)
-        {
-            throw new NotOwnerException("Lagret ägs av en annan tekniker.");
-        }
-
-        OwnerId = technicianId;
-        StartedAt = now;
     }
 
     // Ett lager som kunden anmäler i en order. Det börjar alltid som Registrerad (statusflödet i docs/06).
@@ -67,7 +80,7 @@ public class Bearing
         int bearingTypeId, string size, string serialNumber, string registeredById, DateTimeOffset now)
     {
         var bearing = Create(bearingTypeId, size, serialNumber);
-        bearing.ChangeStatus(BearingStatus.Registered, registeredById, now);
+        bearing.EnterFlow(BearingStatus.Registered, registeredById, now);
         return bearing;
     }
 
@@ -83,7 +96,7 @@ public class Bearing
         var bearing = Create(bearingTypeId, size, serialNumber);
         bearing.ReceiptComment = comment.Trim();
         bearing.ReceivedAt = now;
-        bearing.ChangeStatus(BearingStatus.Received, receivedById, now);
+        bearing.EnterFlow(BearingStatus.Received, receivedById, now);
         return bearing;
     }
 
@@ -122,6 +135,15 @@ public class Bearing
         return new Bearing { BearingTypeId = bearingTypeId, Size = size.Trim(), SerialNumber = serialNumber.Trim() };
     }
 
+    // Servicen byter meddelandet mot kollegans e-post, så att teknikern vet vem hen ska fråga.
+    private void RejectOtherOwner(string technicianId)
+    {
+        if (OwnerId is not null && OwnerId != technicianId)
+        {
+            throw new NotOwnerException("Lagret ägs av en annan tekniker.");
+        }
+    }
+
     private void RequireStatus(BearingStatus expected)
     {
         if (Status != expected)
@@ -130,10 +152,18 @@ public class Bearing
         }
     }
 
-    // Varje ändring sparas i historiken, även lagrets första status (FromStatus är då null).
+    // Lagrets första status. Bara här är FromStatus null.
+    private void EnterFlow(BearingStatus first, string changedById, DateTimeOffset now)
+    {
+        _statusChanges.Add(new StatusChange(null, first, changedById, now));
+        Status = first;
+    }
+
+    // Varje ändring sparas i historiken. Från-statusen tas från lagret och inte från historiken, som ofta
+    // inte är inläst från databasen.
     private void ChangeStatus(BearingStatus to, string changedById, DateTimeOffset now)
     {
-        _statusChanges.Add(new StatusChange(_statusChanges.Count == 0 ? null : Status, to, changedById, now));
+        _statusChanges.Add(new StatusChange(Status, to, changedById, now));
         Status = to;
     }
 }

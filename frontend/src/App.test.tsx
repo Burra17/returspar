@@ -766,6 +766,7 @@ describe('US-2.2 Registrera beslut', () => {
     status: 'Received',
     receivedAt: '2026-12-05T08:00:00Z',
     startedAt: '2026-12-10T09:12:00Z',
+    ownerId: '1',
     ownerEmail: 'tekniker1@returspar.example',
     receiptComment: null,
     currentDecision: null,
@@ -906,6 +907,27 @@ describe('US-2.2 Registrera beslut', () => {
     })
   })
 
+  it('ett lager som en kollega ager visar vem och inget formular', async () => {
+    await openInspection({
+      'GET /api/bearings/7': () => json(bearing({ ownerId: '2', ownerEmail: 'tekniker2@returspar.example' })),
+    })
+
+    expect(screen.getByText('Lagret ägs av tekniker2@returspar.example.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Spara beslut' })).not.toBeInTheDocument()
+  })
+
+  it('ett lager med beslut visar status och inget formular', async () => {
+    await openInspection({
+      'GET /api/bearings/7': () =>
+        json(
+          bearing({ status: 'Inspected', currentDecision: { id: 1, damageClass: 2, outcome: 'Refurbish' } }),
+        ),
+    })
+
+    expect(screen.getByText(/Status: Inspekterad/)).toBeInTheDocument()
+    expect(screen.getByText(/Beslutet är redan fattat/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Spara beslut' })).not.toBeInTheDocument()
+  })
   it('fel fran api visas och teknikern stannar kvar', async () => {
     const { u } = await openInspection({
       'POST /api/bearings/7/decisions': () =>

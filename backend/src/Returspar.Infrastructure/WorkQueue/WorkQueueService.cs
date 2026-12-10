@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Returspar.Application.WorkQueue;
 using Returspar.Domain.Bearings;
 using Returspar.Domain.Common;
+using Returspar.Infrastructure.Bearings;
 using Returspar.Infrastructure.Persistence;
 
 namespace Returspar.Infrastructure.WorkQueue;
@@ -12,11 +13,11 @@ public sealed class WorkQueueService(RetursparDbContext db, TimeProvider time) :
     {
         // Mottagna lager som jag äger, och mottagna lager som ingen äger. En kollegas påbörjade lager kommer
         // aldrig med. Sorteringen görs i databasen, där indexet på (Status, OwnerId, ReceivedAt) hjälper.
-        var mine = await Cards(Bearings()
+        var mine = await Cards(db.Bearings()
                 .Where(b => b.Status == BearingStatus.Received && b.OwnerId == technicianId)
                 .OrderBy(b => b.StartedAt).ThenBy(b => b.Id))
             .ToListAsync(cancellationToken);
-        var waiting = await Cards(Bearings()
+        var waiting = await Cards(db.Bearings()
                 .Where(b => b.Status == BearingStatus.Received && b.OwnerId == null)
                 .OrderBy(b => b.ReceivedAt).ThenBy(b => b.Id))
             .ToListAsync(cancellationToken);
@@ -29,7 +30,7 @@ public sealed class WorkQueueService(RetursparDbContext db, TimeProvider time) :
 
     public async Task<QueueCard?> StartAsync(int bearingId, string technicianId, CancellationToken cancellationToken)
     {
-        var bearing = await Bearings().SingleOrDefaultAsync(b => b.Id == bearingId, cancellationToken);
+        var bearing = await db.Bearings().SingleOrDefaultAsync(b => b.Id == bearingId, cancellationToken);
         if (bearing is null)
         {
             return null;
@@ -44,9 +45,7 @@ public sealed class WorkQueueService(RetursparDbContext db, TimeProvider time) :
         }
         catch (NotOwnerException)
         {
-            // Teknikern ser vem som har lagret och kan fråga kollegan (UC-3 2b). E-post krävs för alla konton.
-            var owner = await db.Users.Where(u => u.Id == bearing.OwnerId).Select(u => u.Email).SingleAsync(cancellationToken);
-            throw new NotOwnerException($"Lagret ägs av {owner}.");
+            throw await db.OwnedByAsync(bearing.OwnerId!, cancellationToken);
         }
 
         try
@@ -59,12 +58,10 @@ public sealed class WorkQueueService(RetursparDbContext db, TimeProvider time) :
             throw new InvalidStatusTransitionException("En annan tekniker hann starta lagret.");
         }
 
-        var card = await Cards(Bearings().Where(b => b.Id == bearingId)).SingleAsync(cancellationToken);
+        var card = await Cards(db.Bearings().Where(b => b.Id == bearingId)).SingleAsync(cancellationToken);
         return WithDaysWaiting(card, now);
     }
 
-    // Lagren går via ordrarna, så att orderns filter (företaget, MB-1) gäller även här.
-    private IQueryable<Bearing> Bearings() => db.ReturnOrders.SelectMany(o => o.Bearings);
 
     // Kort för lagren i den ordning de kommer. Antal dagar räknas efter frågan, med serverns klocka.
     private IQueryable<QueueCard> Cards(IQueryable<Bearing> bearings) =>

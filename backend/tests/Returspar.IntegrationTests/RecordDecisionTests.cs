@@ -157,6 +157,7 @@ public class RecordDecisionTests(PostgresApiFactory factory) : IClassFixture<Pos
         Assert.Equal("Nordverk AB", bearing.GetProperty("customerName").GetString());
         Assert.StartsWith("RO-", bearing.GetProperty("orderNumber").GetString());
         Assert.Equal(Technician, bearing.GetProperty("ownerEmail").GetString());
+        Assert.Equal(await factory.UserIdAsync(Technician), bearing.GetProperty("ownerId").GetString());
         Assert.Equal(JsonValueKind.Null, bearing.GetProperty("currentDecision").ValueKind);
     }
 
@@ -172,6 +173,46 @@ public class RecordDecisionTests(PostgresApiFactory factory) : IClassFixture<Pos
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains(Colleague, problem.GetProperty("detail").GetString());
         await AssertNotDecidedAsync(tech, id);
+    }
+
+    [Fact]
+    public async Task MB3_en_kollegas_lager_med_beslut_ger_403_och_beslutet_ar_oforandrat()
+    {
+        var id = await factory.CreateStartedBearingAsync("D-15A", startedBy: Colleague);
+        var colleague = await factory.CreateLoggedInClientAsync(Colleague);
+        Assert.Equal(HttpStatusCode.Created,
+            (await DecideAsync(colleague, id, new { damageClass = 1, outcome = "Refurbish" })).StatusCode);
+        var tech = await factory.CreateLoggedInClientAsync(Technician);
+
+        var response = await DecideAsync(tech, id,
+            new { damageClass = 4, outcome = "Scrap", damageTypes = new[] { "Cracking" } });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var decision = (await tech.GetFromJsonAsync<JsonElement>($"/api/bearings/{id}")).GetProperty("currentDecision");
+        Assert.Equal(1, decision.GetProperty("damageClass").GetInt32());
+    }
+
+    [Fact]
+    public async Task En_kollega_som_skickar_ett_ofullstandigt_beslut_far_403_och_inte_400()
+    {
+        var id = await factory.CreateStartedBearingAsync("D-16A", startedBy: Colleague);
+        var tech = await factory.CreateLoggedInClientAsync(Technician);
+
+        var response = await DecideAsync(tech, id, new { outcome = "Refurbish" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Ett_ofullstandigt_beslut_pa_ett_beslutat_lager_ger_409_och_inte_400()
+    {
+        var id = await factory.CreateStartedBearingAsync("D-17A");
+        var tech = await factory.CreateLoggedInClientAsync(Technician);
+        await DecideAsync(tech, id, new { damageClass = 1, outcome = "Refurbish" });
+
+        var response = await DecideAsync(tech, id, new { outcome = "Refurbish" });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
     [Fact]
@@ -233,6 +274,7 @@ public class RecordDecisionTests(PostgresApiFactory factory) : IClassFixture<Pos
         var technicianId = await factory.UserIdAsync(Technician);
         var service = new InspectionService(
             DirectDb.Context(factory, new RunBeforeFirstSaveInterceptor(() => DecideDirectlyAsync(id, technicianId))),
+            new RecordDecisionValidator(),
             TimeProvider.System);
 
         await Assert.ThrowsAsync<InvalidStatusTransitionException>(() => service.DecideAsync(id,

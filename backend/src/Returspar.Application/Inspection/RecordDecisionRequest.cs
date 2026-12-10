@@ -10,4 +10,9 @@ public sealed record RecordDecisionRequest(
     IReadOnlyList<DamageType>? DamageTypes,
     string? DeviationReason,
     string? CustomerComment,
-    string? InternalComment);
+    string? InternalComment)
+{
+    // Efter valideringen, som har kontrollerat att skadeklass och beslut finns.
+    public NewDecision ToNewDecision() => new(DamageClass!.Value, Outcome!.Value, DamageTypes ?? [],
+        DeviationReason, CustomerComment, InternalComment);
+}

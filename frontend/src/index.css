@@ -105,7 +105,42 @@ main {
   font-size: 1.1rem;
 }
 
-.queue-note {
-  font-size: 0.85rem;
-  color: #555;
+/* Vy 8 Inspektion: stora val som går att trycka på med handskar. */
+.choices {
+  border: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.choice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 4rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #999;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.choice:has(input:checked) {
+  border-color: #1a56db;
+  background: #e8f0fe;
+  font-weight: 600;
+}
+
+.choice:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.suggestion {
+  font-weight: 600;
 }

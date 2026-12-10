@@ -1,17 +1,19 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Returspar.Application.Inspection;
 using Returspar.Application.WorkQueue;
 using Returspar.Domain.Users;
 using Returspar.Infrastructure.Auth;
 
 namespace Returspar.Api.Bearings;
 
-// Teknikerns arbete med lagren under api/bearings. Nu kön och Starta (US-2.4, UC-3 steg 2), sedan beslut
-// (US-2.2) och status (US-2.6). Bara tekniker, enligt behörighetsmatrisen i docs/06.
+// Teknikerns arbete med lagren under api/bearings: kön och Starta (US-2.4, UC-3 steg 2), lagret och beslutet
+// (US-2.2), sedan status (US-2.6). Bara tekniker, enligt behörighetsmatrisen i docs/06. Kunden och
+// centrumchefen får sina egna vyer av lagret med US-1.4.
 [ApiController]
 [Route("api/bearings")]
 [Authorize(Roles = Roles.Technician)]
-public sealed class BearingsController(IWorkQueueService queue) : ControllerBase
+public sealed class BearingsController(IWorkQueueService queue, IInspectionService inspection) : ControllerBase
 {
     [HttpGet("queue")]
     public async Task<ActionResult<WorkQueueResponse>> GetQueue(CancellationToken cancellationToken)
@@ -31,8 +33,32 @@ public sealed class BearingsController(IWorkQueueService queue) : ControllerBase
         }
 
         var card = await queue.StartAsync(id, technicianId, cancellationToken);
-        return card is null
-            ? Problem(statusCode: StatusCodes.Status404NotFound, detail: "Lagret finns inte")
-            : Ok(card);
+        return card is null ? NotFoundBearing() : Ok(card);
+
     }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<InspectionResponse>> Get(int id, CancellationToken cancellationToken)
+    {
+        var bearing = await inspection.GetAsync(id, cancellationToken);
+        return bearing is null ? NotFoundBearing() : Ok(bearing);
+    }
+
+    [HttpPost("{id:int}/decisions")]
+    public async Task<ActionResult<InspectionResponse>> Decide(
+        int id, RecordDecisionRequest request, CancellationToken cancellationToken)
+    {
+        // Den som beslutar kommer från den verifierade token, aldrig från anropet (MB-5).
+        var technicianId = User.FindFirst(ClaimNames.UserId)?.Value;
+        if (technicianId is null)
+        {
+            return Forbid();
+        }
+
+        var bearing = await inspection.DecideAsync(id, request, technicianId, cancellationToken);
+        return bearing is null ? NotFoundBearing() : CreatedAtAction(nameof(Get), new { id }, bearing);
+    }
+
+    private ObjectResult NotFoundBearing() =>
+        Problem(statusCode: StatusCodes.Status404NotFound, detail: "Lagret finns inte");
 }
