@@ -22,6 +22,9 @@ namespace Returspar.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence<int>("order_numbers")
+                .StartsAt(1001L);
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -154,6 +157,108 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Returspar.Domain.Bearings.Bearing", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BearingTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReturnOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SerialNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Size")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BearingTypeId");
+
+                    b.HasIndex("ReturnOrderId", "SerialNumber")
+                        .IsUnique();
+
+                    b.ToTable("Bearing");
+                });
+
+            modelBuilder.Entity("Returspar.Domain.Bearings.BearingType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<decimal>("WeightKg")
+                        .HasPrecision(8, 3)
+                        .HasColumnType("numeric(8,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("BearingTypes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "6205 Spårkullager",
+                            WeightKg = 0.13m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "6310 Spårkullager",
+                            WeightKg = 1.05m
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "32212 Koniskt rullager",
+                            WeightKg = 1.2m
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "NU 2214 Cylindriskt rullager",
+                            WeightKg = 1.6m
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "22220 Sfäriskt rullager",
+                            WeightKg = 3.2m
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "23140 Sfäriskt rullager",
+                            WeightKg = 21.5m
+                        });
+                });
+
             modelBuilder.Entity("Returspar.Domain.Customers.Customer", b =>
                 {
                     b.Property<int>("Id")
@@ -173,6 +278,52 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Customers");
+                });
+
+            modelBuilder.Entity("Returspar.Domain.Orders.ReturnOrder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContactPerson")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CustomerReference")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("OrderNumber")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValueSql("'RO-' || nextval('order_numbers')");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("OrderNumber")
+                        .IsUnique();
+
+                    b.ToTable("ReturnOrders");
                 });
 
             modelBuilder.Entity("Returspar.Infrastructure.Auth.AppUser", b =>
@@ -339,6 +490,36 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Returspar.Domain.Bearings.Bearing", b =>
+                {
+                    b.HasOne("Returspar.Domain.Bearings.BearingType", null)
+                        .WithMany()
+                        .HasForeignKey("BearingTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Returspar.Domain.Orders.ReturnOrder", null)
+                        .WithMany("Bearings")
+                        .HasForeignKey("ReturnOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Returspar.Domain.Orders.ReturnOrder", b =>
+                {
+                    b.HasOne("Returspar.Infrastructure.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Returspar.Domain.Customers.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Returspar.Infrastructure.Auth.AppUser", b =>
                 {
                     b.HasOne("Returspar.Domain.Customers.Customer", "Customer")
@@ -356,6 +537,11 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Returspar.Domain.Orders.ReturnOrder", b =>
+                {
+                    b.Navigation("Bearings");
                 });
 #pragma warning restore 612, 618
         }

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Returspar.Domain.Bearings;
 using Returspar.Domain.Customers;
+using Returspar.Domain.Orders;
 using Returspar.Infrastructure.Auth;
 
 namespace Returspar.Infrastructure.Persistence;
@@ -10,10 +12,13 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options) : 
 {
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<ReturnOrder> ReturnOrders => Set<ReturnOrder>();
+    public DbSet<BearingType> BearingTypes => Set<BearingType>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        ConfigureOrders(modelBuilder);
 
         modelBuilder.Entity<Customer>(customer =>
         {
@@ -34,5 +39,47 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options) : 
             .WithMany()
             .HasForeignKey(u => u.CustomerId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureOrders(ModelBuilder modelBuilder)
+    {
+        // Ordernumret sätts av databasen: RO-1001, RO-1002 ... Två ordrar kan aldrig få samma nummer.
+        modelBuilder.HasSequence<int>("order_numbers").StartsAt(1001);
+
+        modelBuilder.Entity<ReturnOrder>(order =>
+        {
+            order.Property(o => o.OrderNumber).HasMaxLength(20).HasDefaultValueSql("'RO-' || nextval('order_numbers')");
+            order.HasIndex(o => o.OrderNumber).IsUnique();
+            order.Property(o => o.ContactPerson).HasMaxLength(100);
+            order.Property(o => o.CustomerReference).HasMaxLength(50);
+            order.HasOne<Customer>().WithMany().HasForeignKey(o => o.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            order.HasOne<AppUser>().WithMany().HasForeignKey(o => o.CreatedById).OnDelete(DeleteBehavior.Restrict);
+            order.HasMany(o => o.Bearings).WithOne().HasForeignKey(b => b.ReturnOrderId);
+            order.Navigation(o => o.Bearings).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<Bearing>(bearing =>
+        {
+            bearing.Property(b => b.Size).HasMaxLength(50);
+            bearing.Property(b => b.SerialNumber).HasMaxLength(50);
+            bearing.Property(b => b.Status).HasConversion<string>().HasMaxLength(30);
+            bearing.HasIndex(b => new { b.ReturnOrderId, b.SerialNumber }).IsUnique();
+            bearing.HasOne<BearingType>().WithMany().HasForeignKey(b => b.BearingTypeId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Lagertyperna är referensdata, lika lokalt, i testerna och i drift. Påhittade typer och vikter.
+        modelBuilder.Entity<BearingType>(type =>
+        {
+            type.Property(t => t.Name).HasMaxLength(50);
+            type.HasIndex(t => t.Name).IsUnique();
+            type.Property(t => t.WeightKg).HasPrecision(8, 3);
+            type.HasData(
+                new BearingType { Id = 1, Name = "6205 Spårkullager", WeightKg = 0.13m },
+                new BearingType { Id = 2, Name = "6310 Spårkullager", WeightKg = 1.05m },
+                new BearingType { Id = 3, Name = "32212 Koniskt rullager", WeightKg = 1.2m },
+                new BearingType { Id = 4, Name = "NU 2214 Cylindriskt rullager", WeightKg = 1.6m },
+                new BearingType { Id = 5, Name = "22220 Sfäriskt rullager", WeightKg = 3.2m },
+                new BearingType { Id = 6, Name = "23140 Sfäriskt rullager", WeightKg = 21.5m });
+        });
     }
 }
