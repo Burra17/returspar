@@ -4,7 +4,8 @@ import { AuthProvider } from './auth/AuthProvider'
 import { LoginPage } from './auth/LoginPage'
 import { RequireRole } from './auth/RequireRole'
 import { NewOrderPage } from './orders/NewOrderPage'
-import { OrderListPage, OverviewPage, WorkQueuePage } from './pages/StartPages'
+import { OrderListPage } from './orders/OrderListPage'
+import { OverviewPage, WorkQueuePage } from './pages/StartPages'
 
 export default function App() {
   return (

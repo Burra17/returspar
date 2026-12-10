@@ -46,3 +46,16 @@ main {
   gap: 16px;
   align-items: center;
 }
+
+.order-table {
+  border-collapse: collapse;
+  margin-top: 16px;
+  width: 100%;
+}
+
+.order-table th,
+.order-table td {
+  border-bottom: 1px solid #ddd;
+  padding: 8px;
+  text-align: left;
+}

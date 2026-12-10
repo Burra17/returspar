@@ -10,6 +10,12 @@ namespace Returspar.Api.Orders;
 [Route("api/orders")]
 public sealed class OrdersController(IOrderService orders) : ControllerBase
 {
+    // US-1.2. Bara kunder. Filtret i DbContext ger bara det egna företagets ordrar.
+    [HttpGet]
+    [Authorize(Roles = Roles.Customer)]
+    public async Task<ActionResult<IReadOnlyList<OrderSummaryResponse>>> GetAll(CancellationToken cancellationToken) =>
+        Ok(await orders.GetOrdersAsync(cancellationToken));
+
     // US-1.1. Bara kunder. Företaget och användaren kommer från den verifierade token, aldrig från anropet (MB-5).
     [HttpPost]
     [Authorize(Roles = Roles.Customer)]

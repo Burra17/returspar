@@ -1,5 +1,6 @@
 using Returspar.Api;
 using Returspar.Api.Auth;
+using Returspar.Application.Auth;
 using Returspar.Infrastructure;
 using Returspar.Infrastructure.Persistence;
 
@@ -10,6 +11,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddJwtAuthentication();
 builder.Services.AddAuthRateLimiting(builder.Configuration);
 builder.Services.AddProxySupport();

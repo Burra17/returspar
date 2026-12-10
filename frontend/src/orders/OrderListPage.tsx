@@ -1,0 +1,80 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link, useLocation } from 'react-router'
+import { useAuth } from '../auth/auth'
+import { statusLabel } from './status'
+
+type OrderSummary = {
+  id: number
+  orderNumber: string
+  customerReference: string | null
+  createdAt: string
+  bearingCount: number
+  statusCounts: Record<string, number>
+}
+
+// Vy 2 Orderlista (US-1.2). API:t skickar bara det egna företagets ordrar, nyast först.
+export function OrderListPage() {
+  const { authFetch } = useAuth()
+  // Ordernumret skickas med från formuläret när en ny order är sparad (US-1.1).
+  const created = (useLocation().state as { createdOrderNumber?: string } | null)?.createdOrderNumber
+
+  const orders = useQuery({
+    queryKey: ['orders'],
+    queryFn: () => authFetch<OrderSummary[]>('/api/orders'),
+  })
+
+  return (
+    <main>
+      <h1>Mina ordrar</h1>
+      {created && <p role="status">Ordern {created} är skickad.</p>}
+      <Link to="/ordrar/ny">Ny returorder</Link>
+
+      {orders.isPending && <p>Laddar ordrar…</p>}
+
+      {orders.isError && (
+        <div role="alert">
+          <p>Kunde inte hämta ordrarna.</p>
+          <button type="button" onClick={() => orders.refetch()}>
+            Försök igen
+          </button>
+        </div>
+      )}
+
+      {orders.data?.length === 0 && (
+        <div>
+          <p>Inga ordrar än</p>
+          <Link to="/ordrar/ny">Skapa din första</Link>
+        </div>
+      )}
+
+      {orders.data && orders.data.length > 0 && (
+        <table className="order-table">
+          <thead>
+            <tr>
+              <th scope="col">Ordernummer</th>
+              <th scope="col">Referens</th>
+              <th scope="col">Skickad</th>
+              <th scope="col">Lager</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.data.map((order) => (
+              <tr key={order.id}>
+                <td>{order.orderNumber}</td>
+                <td>{order.customerReference ?? '–'}</td>
+                <td>{new Date(order.createdAt).toLocaleDateString('sv-SE')}</td>
+                <td>{order.bearingCount}</td>
+                <td>
+                  {Object.entries(order.statusCounts)
+                    .map(([status, count]) => `${count} ${statusLabel(status)}`)
+                    .join(' · ')}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </main>
+  )
+}
