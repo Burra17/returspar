@@ -17,7 +17,6 @@ erDiagram
     BEARING ||--o{ DECISION : "har beslut"
     APP_USER ||--o{ DECISION : "fattar"
     APP_USER |o--o{ BEARING : "äger"
-    DECISION ||--o{ DECISION_DAMAGE : "anger"
 
     CUSTOMER {
         int Id PK
@@ -37,6 +36,8 @@ erDiagram
         string ContactPerson
         string CustomerReference "frivillig"
         datetime CreatedAt
+        datetime ReceivedAt "när paketet togs emot"
+        string ReceivedById FK "teknikern"
     }
     BEARING_TYPE {
         int Id PK
@@ -51,13 +52,14 @@ erDiagram
         string SerialNumber "unik inom ordern"
         string Status
         string OwnerId FK "sätts vid Starta, chefen kan flytta"
+        datetime StartedAt "när inspektionen startades"
         string ReceiptComment "lager som inte stod på ordern"
         datetime ReceivedAt
     }
     STATUS_CHANGE {
         int Id PK
         int BearingId FK
-        string FromStatus
+        string FromStatus "tom för lagrets första status"
         string ToStatus
         string ChangedById FK
         datetime ChangedAt
@@ -75,6 +77,7 @@ erDiagram
         int BearingId FK
         int DamageClass "1–4"
         string Outcome "Renovera, Reparera, Skrota"
+        list DamageTypes "Sprickbildning, Korrosion, Slitage, Överhettning, Annat"
         string DeviationReason "krävs om beslutet avviker från klassens förslag"
         string CustomerComment
         string InternalComment
@@ -82,10 +85,6 @@ erDiagram
         string DecidedById FK
         datetime DecidedAt
         bool IsCurrent
-    }
-    DECISION_DAMAGE {
-        int DecisionId FK
-        string DamageType "Sprickbildning, Korrosion, Slitage, Överhettning, Annat"
     }
 ```
 
@@ -96,7 +95,8 @@ erDiagram
 - **Lagertyp är en egen tabell med vikt** (svar 8). Besparingen räknas från vikten och behöver inte sparas separat.
 - **Statusändringar och flyttar sparas med tidpunkt.** Tidslinjen för kunden och ledtiden för chefen räknas från `STATUS_CHANGE` (svar 9). Chefens flytt av ett lager syns i `ASSIGNMENT_CHANGE` (svar 4).
 - **Två kommentarer** på beslutet: en till kunden och en intern (svar 6). Kundens DTO har inte det interna fältet, och inte heller ägaren.
-- **Skadetyper är en fast lista** (enum), så att de går att räkna på (svar 5).
+- **Skadetyper är en fast lista** (enum), så att de går att räkna på (svar 5). De sparas som en lista på beslutet (en `text[]`-kolumn i Postgres), eftersom de bara läses tillsammans med beslutet.
+- **Lagret och ordern har en version** (Postgres `xmin`). Två tekniker som sparar samma lager samtidigt ger 409 för den som sparar sist, i stället för att den ena skriver över den andra.
 
 ### Statusflöde
 
@@ -138,35 +138,35 @@ flowchart LR
         C["Api<br/>controllers, auth, rate limiting,<br/>ProblemDetails"]
         A["Application<br/>services, DTO:er, FluentValidation,<br/>interfaces"]
         D["Domain<br/>entiteter och domänregler<br/>(inga beroenden)"]
-        I["Infrastructure<br/>EF Core, migrations, repositories,<br/>Identity, tokens"]
+        I["Infrastructure<br/>EF Core, migrations, services,<br/>Identity, tokens"]
         C --> A --> D
         I --> A
         I --> D
     end
 
-    DB[("SQL Server<br/>lokalt: docker compose<br/>drift: Azure SQL")]
+    DB[("Postgres<br/>lokalt: docker compose<br/>drift: Neon")]
 
     UI -- "HTTPS, JSON<br/>Authorization: Bearer" --> C
     I --> DB
 
-    GH["GitHub Actions<br/>bygg, test, Docker-image"] -. "CD vid merge till main" .-> Api
+    GH["GitHub Actions<br/>bygg och test"] -. "deploy hooks till Render<br/>vid merge till main" .-> Api
 ```
 
-Pilarna i API:t visar vilka projekt som refererar vilka. `Domain` refererar ingenting, så entiteterna kan inte råka bero på EF Core eller HTTP. `Infrastructure` implementerar interfacen som `Application` definierar, och `Api` kopplar ihop allt i `Program.cs`.
+Pilarna i API:t visar vilka projekt som refererar vilka. Servicarna i `Infrastructure` använder EF Cores `DbContext` direkt, utan repositories: `DbContext` är redan ett repository, och ett lager till skulle bara skicka vidare anropen. `Domain` refererar ingenting, så entiteterna kan inte råka bero på EF Core eller HTTP. `Infrastructure` implementerar interfacen som `Application` definierar, och `Api` kopplar ihop allt i `Program.cs`.
 
 ### Tekniska beslut
 
 | Område | Beslut | Bortvalt och varför |
 |---|---|---|
 | Arkitektur | Clean Architecture med fyra projekt: `Domain`, `Application`, `Infrastructure`, `Api`. | Lager som mappar i ett projekt: lagren blir bara en överenskommelse, medan projektreferenser låter kompilatorn hålla dem isär. CQRS med MediatR: ett lager till som inte behövs för tre roller, och paketet har gått över till betallicens. |
-| Databas | SQL Server med EF Core-migrations från dag ett. Lokalt i docker compose (eller LocalDB), i drift Azure SQL. | SQLite: migrations är skrivna för en viss databastyp, så SQLite lokalt och SQL Server i drift fungerar inte ihop. I en container töms SQLite dessutom vid varje driftsättning. |
+| Databas | Postgres med EF Core-migrations från dag ett. Lokalt i docker compose, i drift Neon. API:t kör migrations när det startar. | SQL Server och Azure SQL (planen i Del A): SQL Server kräver 2 GB minne och Renders gratisnivå har 512 MB. Läraren godkände Postgres. SQLite: migrations är skrivna för en viss databastyp, och i en container töms SQLite vid varje driftsättning. |
 | Inloggning | ASP.NET Core Identity, JWT (15 min), refresh tokens som roteras och tak för inloggningsförsök, som i vecka 4. | Cookies: säkrare mot XSS, men kräver CSRF-skydd när frontend och API ligger på olika origins. Extern inloggning (Entra ID, Auth0): onödigt beroende för påhittade testkonton. |
 | Kundisolering | Kundens id som claim i token och ett global query filter i EF Core på `CustomerId`. | Filter för hand i varje fråga: ett glömt filter läcker en annan kunds ordrar. Med global query filter blir glömska stängd, inte öppen. |
 | Validering | FluentValidation för DTO:er (obligatoriska fält, längd, format). Domänregler i entiteterna, till exempel att ett beslut inte får ändras när det redan är låst. | Bara DataAnnotations: fungerar för format, men reglerna blir svårare att testa och samla. Validatorn anropas uttryckligen, eftersom paketets automatiska validering i ASP.NET är avvecklad. |
 | Felhantering | `AddProblemDetails` och två små `IExceptionHandler`: `ValidationExceptionHandler` gör valideringsfel och brutna domänregler till 400 med fel per fält, och `DomainExceptionHandler` gör ett lager som ägs av en annan tekniker till 403 och en otillåten statusändring till 409. Något som saknas blir 404 direkt i controllern (servicen svarar null). Inga stacktraces i drift. | Result-mönstret (`Result<T>`): mer kod i varje service och controller för liten vinst i en app av den här storleken. Undantag räcker för fel som inte ska hända. |
 | Frontend | React, TypeScript och Vite. TanStack Query för hämtning, cache, laddnings- och feltillstånd. Responsiva vyer, eftersom teknikern använder surfplatta. | Blazor: hela stacken i C#, men kursen och de flesta jobbannonser är React. Egen `useEffect`-hämtning: mer kod för laddning och fel i varje vy. |
-| Tester | Integrationstester med `WebApplicationFactory` mot SQL Server i Testcontainers. Enhetstester för domänregler och validatorer. Vitest för formulären. | SQLite eller EF Core InMemory i testerna: annan databas än i drift, migrations testas inte, och InMemory saknar relationer och constraints. Playwright: inte ett krav, kan läggas till om tid finns. |
-| Drift | Docker och docker compose. GitHub Actions bygger och testar varje PR och driftsätter vid merge till `main`. Mål: Azure (Container Apps eller App Service) med Azure SQL. | Reserv om Azure krånglar: API-containern på Render, databasen kvar i Azure SQL. Då ändras bara var containern körs, inte databasen eller migrations. |
+| Tester | Integrationstester med `WebApplicationFactory` mot Postgres i Testcontainers. Enhetstester för domänregler och validatorer. Vitest för formulären. | SQLite eller EF Core InMemory i testerna: annan databas än i drift, migrations testas inte, och InMemory saknar relationer och constraints. Playwright: inte ett krav, kan läggas till om tid finns. |
+| Drift | Docker och docker compose lokalt. GitHub Actions bygger och testar varje PR. Vid merge till `main` anropar CI Renders deploy hooks när alla jobb är gröna: API:t som Docker-container på Render, frontenden som Render Static Site och databasen i Neon. | Azure (Container Apps eller App Service med Azure SQL), som var målet i Del A: gick inte att använda med skolans konto. Renders automatiska driftsättning: den väntar inte på CI, så en röd commit kunde gå ut. |
 
 ## Säkerhet
 
@@ -179,7 +179,8 @@ Samma grund som i vecka 4, Övning 1–13:
 - **Tak för inloggningsförsök**: 5 per minut och IP-adress, separat för login och refresh, med `Retry-After` (appen har ingen registrering, kontona skapas av seedern). I drift bakom Renders proxy krävs `ForwardedHeaders` (`ForwardedHeaders__Enabled=true`), annars får alla samma IP.
 - **Statuskoder**: 401 när vi inte vet vem du är, 403 när rollen inte räcker, 404 för en annan kunds data (så att det inte läcker att den finns).
 - **CORS** bara för frontendens origin. Säkerhetsheaders (`nosniff`, `X-Frame-Options: DENY` med flera) på alla svar.
-- **Rollen sätts aldrig från requesten.** Nya kundanvändare blir alltid kund i det företag inbjudan gäller.
+- **Tokens i webbläsaren**: access token bara i minnet, refresh token i `sessionStorage` så att en omladdning av sidan inte loggar ut. Ingen av dem i `localStorage`, så de försvinner när fliken stängs.
+- **Rollen sätts aldrig från requesten.** Appen har ingen registrering: kontona och deras roller skapas av seedern.
 
 Hur detta prövas mot den driftsatta appen dokumenteras i `docs/sakerhet` i Del B.
 
@@ -194,7 +195,7 @@ Hur detta prövas mot den driftsatta appen dokumenteras i `docs/sakerhet` i Del 
 
 ## API-endpoints
 
-Alla svar på fel följer ProblemDetails. 401 = inte inloggad, 403 = fel roll, 404 = finns inte *eller* hör till en
+Alla svar på fel följer ProblemDetails. 401 = inte inloggad, 403 = fel roll eller ett lager som en annan tekniker äger, 404 = finns inte *eller* hör till en
 annan kund, 409 = otillåten statusändring, 429 = för många försök.
 
 | Metod | URL | Roll | Svar | Story |
