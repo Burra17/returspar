@@ -11,6 +11,7 @@ public class Bearing
     public const int ReceiptCommentMaxLength = 500;
 
     private readonly List<StatusChange> _statusChanges = [];
+    private readonly List<Decision> _decisions = [];
 
     private Bearing()
     {
@@ -34,6 +35,12 @@ public class Bearing
     public DateTimeOffset? StartedAt { get; private set; }
 
     public IReadOnlyList<StatusChange> StatusChanges => _statusChanges;
+    public IReadOnlyList<Decision> Decisions => _decisions;
+    public Decision? CurrentDecision => _decisions.SingleOrDefault(d => d.IsCurrent);
+
+    // Ägaren sparar sitt beslut om ett mottaget lager (US-2.2, UC-3 steg 3–5). Lagret blir Inspekterat.
+    public void Decide(NewDecision decision, string technicianId, DateTimeOffset now) =>
+        throw new NotImplementedException();
 
     // Teknikern tar ett mottaget lager från kön. Statusen ändras inte: lagret är fortfarande Mottaget tills
     // beslutet är fattat. Samma tekniker kan starta igen (Fortsätt), men inte ta en kollegas lager.

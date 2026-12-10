@@ -93,6 +93,23 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options, IC
             bearing.Property<uint>("Version").IsRowVersion();
             bearing.HasMany(b => b.StatusChanges).WithOne().HasForeignKey(c => c.BearingId);
             bearing.Navigation(b => b.StatusChanges).UsePropertyAccessMode(PropertyAccessMode.Field);
+            bearing.HasMany(b => b.Decisions).WithOne().HasForeignKey(d => d.BearingId);
+            bearing.Navigation(b => b.Decisions).UsePropertyAccessMode(PropertyAccessMode.Field);
+            bearing.Ignore(b => b.CurrentDecision);
+        });
+
+        modelBuilder.Entity<Decision>(decision =>
+        {
+            decision.Property(d => d.Outcome).HasConversion<string>().HasMaxLength(30);
+            // Skadetyperna läses bara tillsammans med beslutet, så de sparas som en text[]-kolumn på raden
+            // i stället för en egen tabell (docs/06).
+            decision.PrimitiveCollection(d => d.DamageTypes).ElementType().HasConversion<string>();
+            decision.Property(d => d.DeviationReason).HasMaxLength(Decision.ReasonMaxLength);
+            decision.Property(d => d.CustomerComment).HasMaxLength(Decision.CommentMaxLength);
+            decision.Property(d => d.InternalComment).HasMaxLength(Decision.CommentMaxLength);
+            decision.HasOne<AppUser>().WithMany().HasForeignKey(d => d.DecidedById).OnDelete(DeleteBehavior.Restrict);
+            // Högst ett gällande beslut per lager, även om två anrop skulle hinna igenom samtidigt.
+            decision.HasIndex(d => d.BearingId).IsUnique().HasFilter("\"IsCurrent\"");
         });
 
         modelBuilder.Entity<StatusChange>(change =>

@@ -9,11 +9,13 @@ using Returspar.Application.Auth;
 using Returspar.Application.Bearings;
 using Returspar.Application.Orders;
 using Returspar.Application.Receiving;
+using Returspar.Application.Inspection;
 using Returspar.Application.WorkQueue;
 using Returspar.Infrastructure.Auth;
 using Returspar.Infrastructure.Bearings;
 using Returspar.Infrastructure.Orders;
 using Returspar.Infrastructure.Receiving;
+using Returspar.Infrastructure.Inspection;
 using Returspar.Infrastructure.WorkQueue;
 using Returspar.Infrastructure.Persistence;
 
@@ -72,6 +74,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<ReceiveOrderRequest>, ReceiveOrderValidator>();
         services.AddScoped<IReceivingService, ReceivingService>();
         services.AddScoped<IWorkQueueService, WorkQueueService>();
+        services.AddScoped<IInspectionService, InspectionService>();
 
         return services;
     }

@@ -134,7 +134,7 @@ beslut (svar 10 i [02](02-kundfragor.md)).
 - [ ] **Givet** skadeklass 2 och det föreslagna beslutet **när** jag sparar **så** får lagret status *Inspekterad* med tidpunkt.
 - [ ] **Givet** skadeklass 4 **när** jag väljer *Renovera* utan motivering **så** visas "Skriv varför du avviker" och inget sparas. Med en motivering sparas beslutet.
 - [ ] **Givet** ett beslut utan skadeklass **när** jag sparar **så** visas "Välj skadeklass" och inget sparas.
-- [ ] **Givet** en inspektion **när** jag väljer *Skrota* utan skadetyp **så** visas "Välj minst en skadetyp" och inget sparas.
+- [ ] **Givet** en inspektion **när** jag väljer *Skrota* eller *Reparera* utan skadetyp **så** visas "Välj minst en skadetyp" och inget sparas.
 - [ ] **Givet** en inspektion **när** jag skriver en intern kommentar och en kommentar till kunden **så** sparas båda, och bara den till kunden syns för kunden.
 
 *Starta* ligger i [US-2.4](#us-24-arbetskö), eftersom knappen finns på kortet i arbetskön.

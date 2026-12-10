@@ -282,6 +282,62 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Returspar.Domain.Bearings.Decision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BearingId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CustomerComment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("DamageClass")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<string[]>("DamageTypes")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<DateTimeOffset>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DecidedById")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DeviationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("InternalComment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BearingId")
+                        .IsUnique()
+                        .HasFilter("\"IsCurrent\"");
+
+                    b.HasIndex("DecidedById");
+
+                    b.ToTable("Decision");
+                });
+
             modelBuilder.Entity("Returspar.Domain.Bearings.StatusChange", b =>
                 {
                     b.Property<int>("Id")
@@ -583,6 +639,21 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Returspar.Domain.Bearings.Decision", b =>
+                {
+                    b.HasOne("Returspar.Domain.Bearings.Bearing", null)
+                        .WithMany("Decisions")
+                        .HasForeignKey("BearingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Returspar.Infrastructure.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Returspar.Domain.Bearings.StatusChange", b =>
                 {
                     b.HasOne("Returspar.Domain.Bearings.Bearing", null)
@@ -639,6 +710,8 @@ namespace Returspar.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Returspar.Domain.Bearings.Bearing", b =>
                 {
+                    b.Navigation("Decisions");
+
                     b.Navigation("StatusChanges");
                 });
 

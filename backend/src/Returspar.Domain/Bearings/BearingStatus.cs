@@ -7,4 +7,5 @@ public enum BearingStatus
     Registered,
     Received,
     Missing,
+    Inspected,
 }
