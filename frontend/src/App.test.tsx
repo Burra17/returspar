@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -429,6 +429,32 @@ describe('US-1.2 Se foretagets ordrar', () => {
     expect(await screen.findByText('Inga ordrar än')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Skapa din första' })).toHaveAttribute('href', '/ordrar/ny')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('statusarna visas i flodets ordning oavsett ordningen fran API:t', async () => {
+    await openOrderList(() => json([order('RO-1001', { Scrapped: 1, Received: 1, Registered: 2 })]))
+
+    const rows = await screen.findAllByRole('row')
+
+    expect(rows[1]).toHaveTextContent('2 Registrerad · 1 Mottagen · 1 Skrotad')
+  })
+
+  it('misslyckad ny hamtning visar felet i stallet for den gamla tabellen', async () => {
+    let calls = 0
+    await openOrderList(() =>
+      ++calls === 1 ? json([order('RO-1001', { Registered: 1 })]) : json({ status: 500 }, 500),
+    )
+    expect(await screen.findByText('RO-1001')).toBeInTheDocument()
+
+    // Användaren kommer tillbaka till fliken, och listan hämtas igen men misslyckas.
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kunde inte hämta ordrarna')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    focusManager.setFocused(undefined)
   })
 
   it('fel vid hamtning visar Forsok igen som hamtar listan igen', async () => {
