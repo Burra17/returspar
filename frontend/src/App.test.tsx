@@ -11,7 +11,9 @@ const REFRESH_KEY = 'returspar.refreshToken'
 // Startar appen på en viss adress, med en ny cache för varje test. StrictMode som i main.tsx:
 // React kör då effekter två gånger, precis som i utveckling.
 function renderApp(path: string) {
-  const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
   render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
@@ -31,18 +33,24 @@ const user = (role = 'Kund') => json({ id: '1', email: 'x@example', role, custom
 const bearer = (init: RequestInit | undefined) =>
   (init?.headers as Record<string, string> | undefined)?.Authorization
 
-// Låtsas vara API:t. Varje adress får ett svar, och alla anrop räknas.
+// Om en nyckel som '/api/orders' eller 'POST /api/orders' gäller ett anrop. Utan metod gäller den alla metoder.
+function matches(key: string, url: string, init: RequestInit | undefined) {
+  const [method, path] = key.includes(' ') ? key.split(' ') : [undefined, key]
+  return url.endsWith(path) && (method === undefined || method === (init?.method ?? 'GET'))
+}
+
+// Låtsas vara API:t. Varje adress, eller metod och adress, får ett svar, och alla anrop räknas.
 function fakeApi(handlers: Record<string, Handler>) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const path = Object.keys(handlers).find((p) => url.endsWith(p))
-    return path ? handlers[path](init) : new Response(null, { status: 404 })
+    const key = Object.keys(handlers).find((k) => matches(k, url, init))
+    return key ? handlers[key](init) : new Response(null, { status: 404 })
   })
   vi.stubGlobal('fetch', fetchMock)
-  const callsTo = (path: string) => fetchMock.mock.calls.filter(([url]) => url.endsWith(path))
+  const callsTo = (key: string) => fetchMock.mock.calls.filter(([url, init]) => matches(key, url, init))
   return {
-    callsTo: (path: string) => callsTo(path).length,
+    callsTo: (key: string) => callsTo(key).length,
     // Det som skickades i body vid första anropet till adressen.
-    bodySentTo: (path: string) => JSON.parse(String(callsTo(path)[0]?.[1]?.body)),
+    bodySentTo: (key: string) => JSON.parse(String(callsTo(key)[0]?.[1]?.body)),
   }
 }
 
@@ -254,7 +262,7 @@ describe('US-1.1 Skicka in returorder', () => {
   })
 
   it('skickad order visar ordernumret pa Mina ordrar', async () => {
-    const api = await openNewOrder({ '/api/orders': () => json({ id: 7, orderNumber: 'RO-1001' }, 201) })
+    const api = await openNewOrder({ 'POST /api/orders': () => json({ id: 7, orderNumber: 'RO-1001' }, 201) })
     const u = userEvent.setup()
 
     await u.type(screen.getByLabelText('Kontaktperson'), 'Anna Andersson')
@@ -266,7 +274,7 @@ describe('US-1.1 Skicka in returorder', () => {
 
     expect(await screen.findByRole('heading', { name: 'Mina ordrar' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Ordern RO-1001 är skickad')
-    expect(api.bodySentTo('/api/orders')).toEqual({
+    expect(api.bodySentTo('POST /api/orders')).toEqual({
       contactPerson: 'Anna Andersson',
       customerReference: 'IO-55',
       bearings: [
@@ -278,7 +286,7 @@ describe('US-1.1 Skicka in returorder', () => {
 
   it('serverns fel visas vid ratt falt och ratt rad', async () => {
     await openNewOrder({
-      '/api/orders': () =>
+      'POST /api/orders': () =>
         json(
           {
             status: 400,
@@ -311,7 +319,8 @@ describe('US-1.1 Skicka in returorder', () => {
 
   it('order utan lager visar Lagg till minst ett lager', async () => {
     await openNewOrder({
-      '/api/orders': () => json({ status: 400, errors: { bearings: ['Lägg till minst ett lager.'] } }, 400),
+      'POST /api/orders': () =>
+        json({ status: 400, errors: { bearings: ['Lägg till minst ett lager.'] } }, 400),
     })
     const u = userEvent.setup()
 
@@ -324,7 +333,7 @@ describe('US-1.1 Skicka in returorder', () => {
 
   it('felet foljer med raden nar en rad ovanfor tas bort', async () => {
     await openNewOrder({
-      '/api/orders': () =>
+      'POST /api/orders': () =>
         json(
           { status: 400, errors: { 'bearings[1].serialNumber': ['Serienumret finns redan i ordern.'] } },
           400,
@@ -349,7 +358,7 @@ describe('US-1.1 Skicka in returorder', () => {
   it('utgangen session nar ordern skickas leder till inloggningen', async () => {
     // UC-1 4d: servern nekar både anropet och förnyelsen.
     await openNewOrder({
-      '/api/orders': () => json({ status: 401 }, 401),
+      'POST /api/orders': () => json({ status: 401 }, 401),
       '/api/auth/refresh': () => json({ status: 401, detail: 'Logga in igen' }, 401),
     })
     const u = userEvent.setup()
@@ -366,6 +375,73 @@ describe('US-1.1 Skicka in returorder', () => {
     await userEvent.setup().click(screen.getByRole('link', { name: 'Avbryt' }))
 
     expect(await screen.findByRole('heading', { name: 'Mina ordrar' })).toBeInTheDocument()
-    expect(api.callsTo('/api/orders')).toBe(0)
+    expect(api.callsTo('POST /api/orders')).toBe(0)
+  })
+})
+
+describe('US-1.2 Se foretagets ordrar', () => {
+  const order = (
+    orderNumber: string,
+    statusCounts: Record<string, number>,
+    customerReference: string | null = null,
+  ) => ({
+    id: Number(orderNumber.slice(3)),
+    orderNumber,
+    customerReference,
+    createdAt: '2026-12-10T09:00:00Z',
+    bearingCount: Object.values(statusCounts).reduce((a, b) => a + b, 0),
+    statusCounts,
+  })
+
+  // Inloggad kund som landar på Mina ordrar.
+  async function openOrderList(orders: Handler) {
+    const api = fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user(),
+      'GET /api/orders': orders,
+    })
+    renderApp('/login')
+    await logIn()
+    expect(await screen.findByRole('heading', { name: 'Mina ordrar' })).toBeInTheDocument()
+    return api
+  }
+
+  it('visar ordrarna med datum, antal lager och antal per status', async () => {
+    await openOrderList(() =>
+      json([order('RO-1002', { Registered: 2, Received: 1 }, 'IO-55'), order('RO-1001', { Registered: 1 })]),
+    )
+
+    const rows = await screen.findAllByRole('row')
+    // Rubrikraden och två ordrar, i den ordning API:t skickar dem (nyast först).
+    expect(rows).toHaveLength(3)
+    expect(rows[1]).toHaveTextContent('RO-1002')
+    expect(rows[1]).toHaveTextContent('IO-55')
+    expect(rows[1]).toHaveTextContent('2026-12-10')
+    expect(within(rows[1]).getByRole('cell', { name: '3' })).toBeInTheDocument()
+    expect(rows[1]).toHaveTextContent('2 Registrerad')
+    expect(rows[1]).toHaveTextContent('1 Mottagen')
+    expect(rows[2]).toHaveTextContent('RO-1001')
+  })
+
+  it('tom lista visar Inga ordrar an och Skapa din forsta', async () => {
+    await openOrderList(() => json([]))
+
+    expect(await screen.findByText('Inga ordrar än')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Skapa din första' })).toHaveAttribute('href', '/ordrar/ny')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('fel vid hamtning visar Forsok igen som hamtar listan igen', async () => {
+    let calls = 0
+    const api = await openOrderList(() =>
+      ++calls === 1 ? json({ status: 500 }, 500) : json([order('RO-1001', { Registered: 1 })]),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kunde inte hämta ordrarna')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Försök igen' }))
+
+    expect(await screen.findByText('RO-1001')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(api.callsTo('GET /api/orders')).toBe(2)
   })
 })
