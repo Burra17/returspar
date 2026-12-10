@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { WorkQueue } from '../workqueue/WorkQueue'
 
 // Startvyerna för teknikern och centrumchefen. Översikten får sitt innehåll med US-3.x.
@@ -8,6 +8,8 @@ import { WorkQueue } from '../workqueue/WorkQueue'
 export function WorkQueuePage() {
   const navigate = useNavigate()
   const [orderNumber, setOrderNumber] = useState('')
+  // US-2.2: inspektionssidan skickar tillbaka teknikern hit med serienumret för det sparade beslutet.
+  const saved = (useLocation().state as { savedSerialNumber?: string } | null)?.savedSerialNumber
 
   // US-2.1: teknikern skriver ordernumret från följesedeln i paketet.
   function handleSubmit(event: FormEvent) {
@@ -19,6 +21,7 @@ export function WorkQueuePage() {
   return (
     <main>
       <h1>Arbetskö</h1>
+      {saved && <p role="status">Beslut sparat för {saved}.</p>}
 
       <form onSubmit={handleSubmit} className="order-form">
         <h2>Ta emot order</h2>

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 import { ApiError, errorMessage } from '../api/client'
 import { useAuth } from '../auth/auth'
 
@@ -31,6 +32,7 @@ function formatStarted(iso: string) {
 export function WorkQueue() {
   const { authFetch } = useAuth()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
 
   const queue = useQuery({
     queryKey: queueKey,
@@ -72,11 +74,13 @@ export function WorkQueue() {
           {mine.map((card) => (
             <Card key={card.bearingId} card={card}>
               {card.startedAt && <p>Påbörjad {formatStarted(card.startedAt)}</p>}
-              {/* Inspektionssidan kommer med US-2.2. Tills dess säger texten varför knappen inte går att trycka på. */}
-              <button type="button" disabled aria-label={`Fortsätt ${card.serialNumber}`}>
+              <button
+                type="button"
+                aria-label={`Fortsätt ${card.serialNumber}`}
+                onClick={() => navigate(`/inspektion/${card.bearingId}`)}
+              >
                 Fortsätt
               </button>
-              <p className="queue-note">Inspektionen öppnas här när inspektionssidan är klar.</p>
             </Card>
           ))}
         </QueueSection>

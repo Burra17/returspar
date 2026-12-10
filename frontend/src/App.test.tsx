@@ -744,3 +744,200 @@ describe('US-2.4 Arbetskö', () => {
     expect(screen.queryByRole('region', { name: 'Mina påbörjade' })).not.toBeInTheDocument()
   })
 })
+
+describe('US-2.2 Registrera beslut', () => {
+  const card = {
+    bearingId: 7,
+    serialNumber: 'SN-7',
+    bearingTypeName: '6205 Spårkullager',
+    customerName: 'Nordverk AB',
+    orderNumber: 'RO-1001',
+    receivedAt: '2026-12-05T08:00:00Z',
+    daysWaiting: 5,
+    startedAt: '2026-12-10T09:12:00Z',
+  }
+  const bearing = (overrides = {}) => ({
+    id: 7,
+    serialNumber: 'SN-7',
+    size: '25x52x15 mm',
+    bearingTypeName: '6205 Spårkullager',
+    customerName: 'Nordverk AB',
+    orderNumber: 'RO-1001',
+    status: 'Received',
+    receivedAt: '2026-12-05T08:00:00Z',
+    startedAt: '2026-12-10T09:12:00Z',
+    ownerId: '1',
+    ownerEmail: 'tekniker1@returspar.example',
+    receiptComment: null,
+    currentDecision: null,
+    ...overrides,
+  })
+  const saved = () =>
+    json(
+      bearing({ status: 'Inspected', currentDecision: { id: 1, damageClass: 2, outcome: 'Refurbish' } }),
+      201,
+    )
+
+  // Inloggad tekniker som öppnar sitt påbörjade lager från arbetskön med Fortsätt.
+  async function openInspection(handlers: Record<string, Handler> = {}) {
+    const api = fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user('Tekniker'),
+      'GET /api/bearings/queue': () => json({ mine: [card], waiting: [] }),
+      'GET /api/bearings/7': () => json(bearing()),
+      ...handlers,
+    })
+    renderApp('/login')
+    await logIn()
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('button', { name: 'Fortsätt SN-7' }))
+    await screen.findByRole('heading', { name: 'Inspektion SN-7' })
+    return { api, u }
+  }
+
+  const damageClass = (value: string) =>
+    within(screen.getByRole('group', { name: 'Skadeklass' })).getByRole('radio', { name: value })
+  const outcome = (name: string) =>
+    within(screen.getByRole('group', { name: 'Beslut' })).getByRole('radio', { name })
+  const damageType = (name: string) =>
+    within(screen.getByRole('group', { name: 'Skadetyp' })).getByRole('checkbox', { name })
+  const save = () => screen.getByRole('button', { name: 'Spara beslut' })
+
+  it('fortsatt oppnar inspektionen med lagret och ordern', async () => {
+    await openInspection()
+
+    expect(screen.getByText('6205 Spårkullager')).toBeInTheDocument()
+    expect(screen.getByText(/Nordverk AB · RO-1001/)).toBeInTheDocument()
+  })
+
+  it('skadeklassen foreslar ett beslut', async () => {
+    const { u } = await openInspection()
+
+    for (const [value, suggested] of [
+      ['1', 'Renovera'],
+      ['2', 'Renovera'],
+      ['3', 'Reparera'],
+      ['4', 'Skrota'],
+    ]) {
+      await u.click(damageClass(value))
+      expect(screen.getByText(`Förslag: ${suggested}`)).toBeInTheDocument()
+      expect(outcome(suggested)).toBeChecked()
+    }
+  })
+
+  it('skadeklass 2 med forslaget sparas och teknikern kommer tillbaka till kon', async () => {
+    const { api, u } = await openInspection({ 'POST /api/bearings/7/decisions': saved })
+
+    await u.click(damageClass('2'))
+    await u.click(save())
+
+    expect(
+      await screen.findByRole('region', { name: 'Väntar på inspektion (äldst först)' }),
+    ).toBeInTheDocument()
+    expect(api.bodySentTo('POST /api/bearings/7/decisions')).toMatchObject({
+      damageClass: 2,
+      outcome: 'Refurbish',
+      damageTypes: [],
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Beslut sparat för SN-7')
+  })
+
+  it('avvikelse utan motivering visar fel och inget skickas, med motivering sparas den', async () => {
+    const { api, u } = await openInspection({ 'POST /api/bearings/7/decisions': saved })
+
+    await u.click(damageClass('4'))
+    await u.click(outcome('Renovera'))
+    await u.click(save())
+
+    expect(await screen.findByText(/Skriv varför du avviker/)).toBeInTheDocument()
+    expect(api.callsTo('POST /api/bearings/7/decisions')).toBe(0)
+
+    await u.type(screen.getByLabelText('Varför avviker du från förslaget?'), 'Bara ytrost')
+    await u.click(save())
+
+    await waitFor(() => expect(api.callsTo('POST /api/bearings/7/decisions')).toBe(1))
+    expect(api.bodySentTo('POST /api/bearings/7/decisions')).toMatchObject({
+      damageClass: 4,
+      outcome: 'Refurbish',
+      deviationReason: 'Bara ytrost',
+    })
+  })
+
+  it('utan skadeklass visas valj skadeklass och inget skickas', async () => {
+    const { api, u } = await openInspection()
+
+    await u.click(save())
+
+    expect(await screen.findByText(/Välj skadeklass/)).toBeInTheDocument()
+    expect(api.callsTo('POST /api/bearings/7/decisions')).toBe(0)
+  })
+
+  it('skrota eller reparera utan skadetyp visar fel och inget skickas', async () => {
+    const { api, u } = await openInspection()
+
+    await u.click(damageClass('4'))
+    await u.click(save())
+    expect(await screen.findByText(/Välj minst en skadetyp/)).toBeInTheDocument()
+
+    await u.click(damageClass('3'))
+    await u.click(save())
+    expect(screen.getByText(/Välj minst en skadetyp/)).toBeInTheDocument()
+
+    expect(api.callsTo('POST /api/bearings/7/decisions')).toBe(0)
+  })
+
+  it('skadetyper och bada kommentarerna skickas', async () => {
+    const { api, u } = await openInspection({ 'POST /api/bearings/7/decisions': saved })
+
+    await u.click(damageClass('4'))
+    await u.click(damageType('Sprickbildning'))
+    await u.click(damageType('Korrosion'))
+    await u.type(screen.getByLabelText('Kommentar till kunden'), 'Sprickor i ytterringen.')
+    await u.type(screen.getByLabelText('Intern kommentar'), 'Kolla härdningen.')
+    await u.click(save())
+
+    await waitFor(() => expect(api.callsTo('POST /api/bearings/7/decisions')).toBe(1))
+    expect(api.bodySentTo('POST /api/bearings/7/decisions')).toEqual({
+      damageClass: 4,
+      outcome: 'Scrap',
+      damageTypes: ['Cracking', 'Corrosion'],
+      deviationReason: null,
+      customerComment: 'Sprickor i ytterringen.',
+      internalComment: 'Kolla härdningen.',
+    })
+  })
+
+  it('ett lager som en kollega ager visar vem och inget formular', async () => {
+    await openInspection({
+      'GET /api/bearings/7': () => json(bearing({ ownerId: '2', ownerEmail: 'tekniker2@returspar.example' })),
+    })
+
+    expect(screen.getByText('Lagret ägs av tekniker2@returspar.example.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Spara beslut' })).not.toBeInTheDocument()
+  })
+
+  it('ett lager med beslut visar status och inget formular', async () => {
+    await openInspection({
+      'GET /api/bearings/7': () =>
+        json(
+          bearing({ status: 'Inspected', currentDecision: { id: 1, damageClass: 2, outcome: 'Refurbish' } }),
+        ),
+    })
+
+    expect(screen.getByText(/Status: Inspekterad/)).toBeInTheDocument()
+    expect(screen.getByText(/Beslutet är redan fattat/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Spara beslut' })).not.toBeInTheDocument()
+  })
+  it('fel fran api visas och teknikern stannar kvar', async () => {
+    const { u } = await openInspection({
+      'POST /api/bearings/7/decisions': () =>
+        json({ status: 403, detail: 'Lagret ägs av tekniker2@returspar.example.' }, 403),
+    })
+
+    await u.click(damageClass('1'))
+    await u.click(save())
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Lagret ägs av tekniker2@returspar.example.')
+    expect(screen.getByRole('heading', { name: 'Inspektion SN-7' })).toBeInTheDocument()
+  })
+})

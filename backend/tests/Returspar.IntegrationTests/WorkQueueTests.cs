@@ -12,18 +12,18 @@ namespace Returspar.IntegrationTests;
 // US-2.4 Arbetskö (#27) och Starta (UC-3 steg 2).
 public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<PostgresApiFactory>
 {
-    private const string Customer = "kund@nordverk.example";
-    private const string Technician = "tekniker1@returspar.example";
-    private const string Colleague = "tekniker2@returspar.example";
+    private const string Customer = TestOrders.Customer;
+    private const string Technician = TestOrders.Technician;
+    private const string Colleague = TestOrders.Colleague;
 
     [Fact]
     public async Task Mottagna_lager_visas_aldst_forst_med_antal_dagar()
     {
-        await CreateAndReceiveAsync(["Q-1A"]);
+        await factory.CreateAndReceiveAsync(["Q-1A"]);
         factory.Clock.Advance(TimeSpan.FromDays(1));
-        await CreateAndReceiveAsync(["Q-1B"]);
+        await factory.CreateAndReceiveAsync(["Q-1B"]);
         factory.Clock.Advance(TimeSpan.FromDays(1));
-        await CreateAndReceiveAsync(["Q-1C"]);
+        await factory.CreateAndReceiveAsync(["Q-1C"]);
         factory.Clock.Advance(TimeSpan.FromDays(2).Add(TimeSpan.FromHours(5)));
         var tech = await factory.CreateLoggedInClientAsync(Technician);
 
@@ -40,7 +40,7 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
     [Fact]
     public async Task Starta_flyttar_lagret_till_mina_paborjade()
     {
-        var ids = await CreateAndReceiveAsync(["Q-2A"]);
+        var ids = await factory.CreateAndReceiveAsync(["Q-2A"]);
         var tech = await factory.CreateLoggedInClientAsync(Technician);
 
         var response = await tech.PostAsync($"/api/bearings/{ids["Q-2A"]}/start", null);
@@ -55,7 +55,7 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
     [Fact]
     public async Task Samma_tekniker_kan_starta_igen_for_att_fortsatta()
     {
-        var ids = await CreateAndReceiveAsync(["Q-3A"]);
+        var ids = await factory.CreateAndReceiveAsync(["Q-3A"]);
         var tech = await factory.CreateLoggedInClientAsync(Technician);
         await tech.PostAsync($"/api/bearings/{ids["Q-3A"]}/start", null);
 
@@ -67,7 +67,7 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
     [Fact]
     public async Task En_kollegas_paborjade_lager_visas_inte_i_min_ko()
     {
-        var ids = await CreateAndReceiveAsync(["Q-4A"]);
+        var ids = await factory.CreateAndReceiveAsync(["Q-4A"]);
         var colleague = await factory.CreateLoggedInClientAsync(Colleague);
         Assert.Equal(HttpStatusCode.OK, (await colleague.PostAsync($"/api/bearings/{ids["Q-4A"]}/start", null)).StatusCode);
         var tech = await factory.CreateLoggedInClientAsync(Technician);
@@ -82,7 +82,7 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
     [Fact]
     public async Task Lager_som_en_kollega_ager_ger_403_med_vem_som_ager_det()
     {
-        var ids = await CreateAndReceiveAsync(["Q-5A"]);
+        var ids = await factory.CreateAndReceiveAsync(["Q-5A"]);
         var colleague = await factory.CreateLoggedInClientAsync(Colleague);
         await colleague.PostAsync($"/api/bearings/{ids["Q-5A"]}/start", null);
         var tech = await factory.CreateLoggedInClientAsync(Technician);
@@ -97,7 +97,7 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
     [Fact]
     public async Task Lager_som_inte_ar_mottaget_ger_409()
     {
-        var ids = await CreateAndReceiveAsync(["Q-6A", "Q-6B"], receivedSerials: ["Q-6A"]);
+        var ids = await factory.CreateAndReceiveAsync(["Q-6A", "Q-6B"], receivedSerials: ["Q-6A"]);
         var tech = await factory.CreateLoggedInClientAsync(Technician);
 
         var response = await tech.PostAsync($"/api/bearings/{ids["Q-6B"]}/start", null);
@@ -109,7 +109,7 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
     [Fact]
     public async Task En_kollegas_lager_som_inte_langre_ar_mottaget_ger_409_och_inte_403()
     {
-        var ids = await CreateAndReceiveAsync(["Q-9A"]);
+        var ids = await factory.CreateAndReceiveAsync(["Q-9A"]);
         var colleague = await factory.CreateLoggedInClientAsync(Colleague);
         await colleague.PostAsync($"/api/bearings/{ids["Q-9A"]}/start", null);
         // Som efter ett beslut (US-2.2): ägaren finns kvar, men lagret har gått vidare i flödet.
@@ -140,7 +140,7 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
     [InlineData("chef@returspar.example")]
     public async Task Bara_tekniker_ser_kon_och_far_starta(string email)
     {
-        var ids = await CreateAndReceiveAsync(["Q-7A-" + email[..4]]);
+        var ids = await factory.CreateAndReceiveAsync(["Q-7A-" + email[..4]]);
         var client = await factory.CreateLoggedInClientAsync(email);
 
         var queue = await client.GetAsync("/api/bearings/queue");
@@ -153,9 +153,9 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
     [Fact]
     public async Task Tva_tekniker_som_startar_samtidigt_ger_409_for_den_som_sparar_sist()
     {
-        var ids = await CreateAndReceiveAsync(["Q-8A"]);
+        var ids = await factory.CreateAndReceiveAsync(["Q-8A"]);
         var bearingId = ids["Q-8A"];
-        var (technicianId, colleagueId) = (await UserIdAsync(Technician), await UserIdAsync(Colleague));
+        var (technicianId, colleagueId) = (await factory.UserIdAsync(Technician), await factory.UserIdAsync(Colleague));
         var service = new WorkQueueService(
             DirectDb.Context(factory, new RunBeforeFirstSaveInterceptor(() => StartAsColleagueAsync(bearingId, colleagueId))),
             TimeProvider.System);
@@ -167,42 +167,12 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
         Assert.Equal(colleagueId, (await db.Set<Bearing>().SingleAsync(b => b.Id == bearingId)).OwnerId);
     }
 
-    // Kunden skickar en order och teknikern tar emot de angivna lagren (alla om inget anges).
-    // Svarar med lagrens id per serienummer.
-    private async Task<Dictionary<string, int>> CreateAndReceiveAsync(string[] serials, string[]? receivedSerials = null)
-    {
-        var customer = await factory.CreateLoggedInClientAsync(Customer);
-        var created = await customer.PostAsJsonAsync("/api/orders", new
-        {
-            contactPerson = "Anna Andersson",
-            bearings = serials.Select(s => new { bearingTypeId = 1, size = "25x52x15 mm", serialNumber = s }),
-        });
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var orderNumber = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("orderNumber").GetString();
-
-        var tech = await factory.CreateLoggedInClientAsync(Technician);
-        var order = await tech.GetFromJsonAsync<JsonElement>($"/api/orders/by-number/{orderNumber}");
-        var ids = order.GetProperty("bearings").EnumerateArray()
-            .ToDictionary(b => b.GetProperty("serialNumber").GetString()!, b => b.GetProperty("id").GetInt32());
-        var received = (receivedSerials ?? serials).Select(s => ids[s]).ToArray();
-        var response = await tech.PostAsJsonAsync($"/api/orders/{order.GetProperty("id").GetInt32()}/receive",
-            new { receivedBearingIds = received, extraBearings = Array.Empty<object>() });
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return ids;
-    }
-
     private async Task StartAsColleagueAsync(int bearingId, string colleagueId)
     {
         await using var db = DirectDb.Context(factory);
         var bearing = await db.Set<Bearing>().SingleAsync(b => b.Id == bearingId);
         bearing.Start(colleagueId, factory.Clock.GetUtcNow());
         await db.SaveChangesAsync();
-    }
-
-    private async Task<string> UserIdAsync(string email)
-    {
-        await using var db = DirectDb.Context(factory);
-        return await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
     }
 
     private static async Task<JsonElement> QueueAsync(HttpClient client) =>

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Returspar.Api;
 using Returspar.Api.Auth;
 using Returspar.Infrastructure;
@@ -5,7 +6,9 @@ using Returspar.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+// Enums skickas som namn ("Refurbish", "Cracking"), inte som tal, så att ordningen i enumen kan ändras.
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();

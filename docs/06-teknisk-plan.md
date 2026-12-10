@@ -121,7 +121,7 @@ Domänregler i entiteten `Bearing`, med enhetstester:
 - Skadeklass 1–4 krävs. Klass 1–2 föreslår *Renovera*, 3 *Reparera* och 4 *Skrota*. Ett annat beslut kräver `DeviationReason`, annars 400.
 - *Skrota* och *Reparera* kräver minst en skadetyp (400).
 - Beslutet kan ändras i *Inspekterad* och *Under arbete*, men inte i *Skickad tillbaka* eller *Skrotad* (409). En ändring kräver `ChangeReason`.
-- Bara den tekniker som äger lagret (`OwnerId`) får fatta eller ändra beslutet (403).
+- Bara den tekniker som äger lagret (`OwnerId`) får fatta eller ändra beslutet (403). Ett lager som ingen har startat ger också 403.
 - Bara centrumchefen får byta ägare (403), bara till en tekniker (400) och inte när lagret är avslutat (409).
 - Besparing för ett lager = 0,7 × lagertypens `WeightKg`, om det gällande beslutet är *Renovera* och lagret är *Skickat tillbaka*. Månaden räknas från när det skickades tillbaka.
 
@@ -210,10 +210,10 @@ annan kund, 409 = otillåten statusändring, 429 = för många försök.
 | GET | `/api/orders/{id}` | Kund (eget företag), tekniker, centrumchef | 200 med lager, 404 | US-1.3, MB-1 |
 | GET | `/api/orders/by-number/{orderNumber}` | Tekniker | 200, 404 | US-2.1 |
 | POST | `/api/orders/{id}/receive` | Tekniker | 200, 400, 404, 409 (även lager som inte stod på ordern) | US-2.1 |
-| GET | `/api/bearings/{id}` | Kund (eget företag), tekniker, centrumchef | 200 (kundens DTO utan interna fält), 404 | US-1.4, MB-1, MB-2 |
+| GET | `/api/bearings/{id}` | Tekniker nu, kund (eget företag) och centrumchef med US-1.4 | 200 (teknikern ser ägaren och den interna kommentaren, kundens DTO saknar dem), 404 | US-2.2, US-1.4, MB-1, MB-2 |
 | GET | `/api/bearings/queue` | Tekniker | 200 med *Mina påbörjade* och mottagna lager, äldst först | US-2.4 |
 | POST | `/api/bearings/{id}/start` | Tekniker | 200, 403 (ägs av annan), 409 (fel status eller samtidig start) | US-2.4 |
-| POST | `/api/bearings/{id}/decisions` | Tekniker (ägaren) | 201, 400 (skadeklass saknas, avvikelse utan motivering), 403, 409 | US-2.2, US-2.3, MB-3, MB-4 |
+| POST | `/api/bearings/{id}/decisions` | Tekniker (ägaren) | 201, 400 (skadeklass saknas, avvikelse utan motivering, Skrota eller Reparera utan skadetyp), 403 (ägs av annan eller inte startat), 409 (redan beslutat) | US-2.2, US-2.3, MB-3, MB-4, MB-5 |
 | POST | `/api/bearings/{id}/status` | Tekniker (ägaren) | 200, 403, 409 | US-2.6 |
 | PUT | `/api/bearings/{id}/assignee` | Centrumchef | 200, 400, 403, 404, 409 | US-3.5, MB-7 |
 | GET | `/api/dashboard?days=30` | Centrumchef | 200 med medianledtider, andel renoverade, sparat stål per kund och månad och lager som legat länge | US-3.1, US-3.2, US-3.3, US-3.4, MB-2 |

@@ -68,6 +68,19 @@ public class ReceiveOrderTests(PostgresApiFactory factory) : IClassFixture<Postg
     }
 
     [Fact]
+    public async Task Historiken_sparar_fran_vilken_status_lagret_kom()
+    {
+        var (tech, order) = await OpenAsTechnicianAsync("SN-15", "SN-16");
+
+        await ReceiveAsync(tech, order, [BearingIds(order)[0]]);
+
+        // Tidslinjen (US-1.4) och ledtiden (US-3.1) behöver båda ändarna av varje steg.
+        var saved = await LoadOrderAsync(order);
+        Assert.All(saved.Bearings, b => Assert.Equal<BearingStatus?>([null, BearingStatus.Registered],
+            b.StatusChanges.OrderBy(c => c.Id).Select(c => c.FromStatus)));
+    }
+
+    [Fact]
     public async Task Tva_avbockade_ger_att_det_tredje_far_status_saknas()
     {
         var (tech, order) = await OpenAsTechnicianAsync("SN-20", "SN-21", "SN-22");
