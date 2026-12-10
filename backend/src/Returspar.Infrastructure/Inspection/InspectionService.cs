@@ -21,8 +21,16 @@ public sealed class InspectionService(
                 join customer in db.Customers on order.CustomerId equals customer.Id
                 select new
                 {
-                    bearing.Id, bearing.SerialNumber, bearing.Size, TypeName = type.Name, CustomerName = customer.Name,
-                    order.OrderNumber, bearing.Status, bearing.ReceivedAt, bearing.StartedAt, bearing.ReceiptComment,
+                    bearing.Id,
+                    bearing.SerialNumber,
+                    bearing.Size,
+                    TypeName = type.Name,
+                    CustomerName = customer.Name,
+                    order.OrderNumber,
+                    bearing.Status,
+                    bearing.ReceivedAt,
+                    bearing.StartedAt,
+                    bearing.ReceiptComment,
                     bearing.OwnerId,
                     OwnerEmail = db.Users.Where(u => u.Id == bearing.OwnerId).Select(u => u.Email).FirstOrDefault(),
                     Decision = bearing.Decisions.FirstOrDefault(d => d.IsCurrent),
