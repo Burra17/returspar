@@ -1,69 +1,46 @@
-:root {
-  font-family: system-ui, sans-serif;
-  color: #1e1e1e;
-  background: #ffffff;
-}
-
-body {
-  margin: 0;
-}
-
-main {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px;
-}
+/* Klasserna för de enskilda vyerna. Färger, avstånd och former kommer från tokens.css. */
 
 .order-form {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
   max-width: 720px;
 }
 
 .field {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .bearing-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
   align-items: end;
 }
 
 .field-error {
   margin: 0;
-  color: #b00020;
+  color: var(--color-error);
 }
 
 [aria-invalid='true'] {
-  border-color: #b00020;
+  border-color: var(--color-error);
 }
 
 .form-actions {
   display: flex;
-  gap: 16px;
+  gap: var(--space-4);
   align-items: center;
 }
 
 .order-table {
-  border-collapse: collapse;
-  margin-top: 16px;
-  width: 100%;
-}
-
-.order-table th,
-.order-table td {
-  border-bottom: 1px solid #ddd;
-  padding: 8px;
-  text-align: left;
+  margin-top: var(--space-4);
 }
 
 .order-facts {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
+  gap: var(--space-1) var(--space-4);
 }
 
 .order-facts dt {
@@ -77,31 +54,31 @@ main {
 .queue-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 1rem;
+  gap: var(--space-4);
   padding: 0;
   list-style: none;
 }
 
 .queue-card {
-  border: 1px solid #ccc;
-  border-radius: 0.75rem;
-  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  padding: var(--space-4);
 }
 
 .queue-card h3 {
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--space-1);
   font-size: 1.1rem;
 }
 
 .queue-card p {
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
 }
 
 /* Stora tryckytor: teknikern har ofta handskar (skiss 02). */
 .queue-card button {
   width: 100%;
   min-height: 3rem;
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
   font-size: 1.1rem;
 }
 
@@ -109,30 +86,30 @@ main {
 .choices {
   border: none;
   padding: 0;
-  margin: 0 0 1rem;
+  margin: 0 0 var(--space-4);
 }
 
 .choice-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .choice {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 4rem;
   min-height: 3rem;
-  padding: 0.5rem 1rem;
-  border: 1px solid #999;
-  border-radius: 6px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
 .choice:has(input:checked) {
-  border-color: #1a56db;
-  background: #e8f0fe;
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
   font-weight: 600;
 }
 
@@ -147,9 +124,9 @@ main {
 
 /* US-2.6: beslutet och nästa steg. Stor knapp av samma skäl som i kön. */
 .decision-summary {
-  border-left: 4px solid #ccc;
-  padding-left: 1rem;
-  margin: 1rem 0;
+  border-left: 4px solid var(--color-border);
+  padding-left: var(--space-4);
+  margin: var(--space-4) 0;
 }
 
 .next-step {
@@ -166,25 +143,25 @@ main {
 
 /* US-1.4: lagrets steg, äldst först. */
 .timeline {
-  padding-left: 1.25rem;
+  padding-left: var(--space-5);
 }
 
 .timeline li {
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
 }
 
 /* US-3.1: chefens stora tal på översikten. */
 .figures {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .figure {
   flex: 1 1 16rem;
-  padding: 1rem;
-  border: 1px solid #ccc;
-  border-radius: 0.5rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
 }
 
 .figure h2 {
@@ -193,7 +170,7 @@ main {
 }
 
 .figure-value {
-  margin: 0.5rem 0;
+  margin: var(--space-2) 0;
   font-size: 2rem;
   font-weight: bold;
 }

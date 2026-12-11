@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router'
 import { useAuth } from '../auth/auth'
 import { SavedSteelSummary } from '../savedsteel/SavedSteelSummary'
-import { formatStatusCounts } from './status'
+import { Loading } from '../ui/Loading'
+import { StatusCounts } from '../ui/StatusBadge'
 
 type OrderSummary = {
   id: number
@@ -27,11 +28,17 @@ export function OrderListPage() {
   return (
     <main>
       <h1>Mina ordrar</h1>
-      {created && <p role="status">Ordern {created} är skickad.</p>}
+      {created && (
+        <p role="status" className="notice-success">
+          Ordern {created} är skickad.
+        </p>
+      )}
       <SavedSteelSummary />
-      <Link to="/ordrar/ny">Ny returorder</Link>
+      <Link to="/ordrar/ny" className="button">
+        Ny returorder
+      </Link>
 
-      {orders.isPending && <p>Laddar ordrar…</p>}
+      {orders.isPending && <Loading text="Laddar ordrar…" />}
 
       {orders.isError && (
         <div role="alert">
@@ -69,7 +76,9 @@ export function OrderListPage() {
                 <td>{order.customerReference ?? '–'}</td>
                 <td>{new Date(order.createdAt).toLocaleDateString('sv-SE')}</td>
                 <td>{order.bearingCount}</td>
-                <td>{formatStatusCounts(order.statusCounts)}</td>
+                <td>
+                  <StatusCounts counts={order.statusCounts} />
+                </td>
               </tr>
             ))}
           </tbody>

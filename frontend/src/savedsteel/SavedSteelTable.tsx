@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { formatMonth } from '../orders/dateTime'
+import { Loading } from '../ui/Loading'
 import { formatKg } from './formatKg'
 import { savedSteelTexts, useSavedSteel } from './useSavedSteel'
 
@@ -12,7 +13,7 @@ export function SavedSteelTable() {
   return (
     <section>
       <h2 id={headingId}>Sparat stål</h2>
-      {savedSteel.isPending && <p>Hämtar sparat stål…</p>}
+      {savedSteel.isPending && <Loading text="Hämtar sparat stål…" />}
       {savedSteel.isError && <p>{savedSteelTexts.error}</p>}
       {savedSteel.data?.length === 0 && <p>{savedSteelTexts.empty}</p>}
       {savedSteel.data && savedSteel.data.length > 0 && (

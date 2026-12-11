@@ -227,7 +227,7 @@ annan kund, 409 = otillåten statusändring, 429 = för många försök.
 | POST | `/api/auth/login` | Anonym | 200 med tokens, 401, 429 | US-4.1, MB-6 |
 | POST | `/api/auth/refresh` | Anonym | 200 med nya tokens, 401, 429 | US-4.2 |
 | POST | `/api/auth/logout` | Anonym | 204 | US-4.3 |
-| GET | `/api/auth/me` | Inloggad | 200 med id, roll och kund | US-4.1 |
+| GET | `/api/auth/me` | Inloggad | 200 med id, roll, kundens id och företagets namn (null för tekniker och centrumchef) | US-4.1, [#87](https://github.com/Burra17/returspar/issues/87) |
 | GET | `/api/orders` | Kund | 200 med företagets ordrar och sammanfattning | US-1.2 |
 | GET | `/api/saved-steel` | Kund (eget företag) och centrumchef (alla). Tekniker får 403 | 200 med en rad per företag och månad (`customerName`, `month` som `yyyy-MM`, `kg`) för de senaste tolv månaderna, nyast först. Månader utan besparing saknas | US-3.3, MB-1 |
 | GET | `/api/bearing-types` | Inloggad | 200 med lagertyper | US-1.1 |

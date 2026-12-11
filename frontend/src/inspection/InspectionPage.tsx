@@ -7,7 +7,9 @@ import { Field } from '../forms/Field'
 import { formatDateTime } from '../orders/dateTime'
 import { damageTypeLabel, damageTypes, type DamageType } from '../orders/damageType'
 import { outcomeLabel, outcomes, type Outcome } from '../orders/outcome'
-import { statusLabel, type BearingStatus } from '../orders/status'
+import { type BearingStatus } from '../orders/status'
+import { Loading } from '../ui/Loading'
+import { StatusBadge } from '../ui/StatusBadge'
 
 const damageClasses = [1, 2, 3, 4] as const
 
@@ -152,7 +154,12 @@ export function InspectionPage() {
     if (Object.keys(found).length === 0) save.mutate({ ...decision, damageClass: damageClass! })
   }
 
-  if (inspection.isPending) return <main>Hämtar lagret…</main>
+  if (inspection.isPending)
+    return (
+      <main>
+        <Loading text="Hämtar lagret…" />
+      </main>
+    )
 
   if (inspection.isError) {
     const notFound = inspection.error instanceof ApiError && inspection.error.status === 404
@@ -175,7 +182,7 @@ export function InspectionPage() {
         {bearing.customerName} · {bearing.orderNumber} · {bearing.size}
       </p>
       <p>
-        Status: {statusLabel(bearing.status)}
+        Status: <StatusBadge status={bearing.status} />
         {bearing.status !== 'Received' && ` sedan ${formatDateTime(bearing.statusChangedAt)}`}
       </p>
     </>

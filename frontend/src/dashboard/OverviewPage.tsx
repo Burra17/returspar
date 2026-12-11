@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { useAuth } from '../auth/auth'
 import { SavedSteelTable } from '../savedsteel/SavedSteelTable'
+import { Loading } from '../ui/Loading'
 
 type Median = { medianDays: number | null; count: number }
 
@@ -28,7 +29,7 @@ export function OverviewPage() {
   return (
     <main>
       <h1>Översikt</h1>
-      {dashboard.isPending && <p>Hämtar översikten…</p>}
+      {dashboard.isPending && <Loading text="Hämtar översikten…" />}
       {dashboard.isError && (
         <div role="alert">
           <p>Kunde inte hämta översikten</p>

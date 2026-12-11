@@ -21,7 +21,11 @@ export function WorkQueuePage() {
   return (
     <main>
       <h1>Arbetskö</h1>
-      {saved && <p role="status">Beslut sparat för {saved}.</p>}
+      {saved && (
+        <p role="status" className="notice-success">
+          Beslut sparat för {saved}.
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="order-form">
         <h2>Ta emot order</h2>

@@ -4,7 +4,9 @@ import { Link, useParams } from 'react-router'
 import { ApiError, errorMessage, type FieldErrors } from '../api/client'
 import { useAuth } from '../auth/auth'
 import { Field } from '../forms/Field'
-import { statusLabel, type BearingStatus } from '../orders/status'
+import { type BearingStatus } from '../orders/status'
+import { Loading } from '../ui/Loading'
+import { StatusBadge } from '../ui/StatusBadge'
 
 type BearingType = { id: number; name: string }
 type ReceivingBearing = {
@@ -120,7 +122,12 @@ export function ReceivingPage() {
     confirm.mutate({ receivedIds, extras })
   }
 
-  if (order.isPending) return <main>Hämtar ordern…</main>
+  if (order.isPending)
+    return (
+      <main>
+        <Loading text="Hämtar ordern…" />
+      </main>
+    )
 
   if (order.isError) {
     const notFound = order.error instanceof ApiError && order.error.status === 404
@@ -154,7 +161,7 @@ export function ReceivingPage() {
       </dl>
 
       {confirm.isSuccess && (
-        <p role="status">
+        <p role="status" className="notice-success">
           {count('Received')} mottagna, {count('Missing')} saknas
         </p>
       )}
@@ -196,7 +203,9 @@ export function ReceivingPage() {
                 <td>{b.bearingTypeName}</td>
                 <td>{b.size}</td>
                 <td>{b.serialNumber}</td>
-                <td>{statusLabel(b.status)}</td>
+                <td>
+                  <StatusBadge status={b.status} />
+                </td>
                 <td>{b.receiptComment}</td>
               </tr>
             ))}
