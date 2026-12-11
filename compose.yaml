@@ -25,6 +25,7 @@ services:
       Frontend__Origin: "http://localhost:8081"
       Jwt__Key: ${JWT_KEY:?Sätt JWT_KEY i .env}
       Seed__Password: ${SEED_PASSWORD:?Sätt SEED_PASSWORD i .env}
+      Seed__DemoData: "true" # fyra påhittade ordrar med lager i alla statusar (#49)
     ports:
       - "8080:8080"
     depends_on:

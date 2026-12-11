@@ -1,23 +1,15 @@
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Returspar.Api.Auth;
 using Returspar.Domain.Bearings;
 using Returspar.Infrastructure.Persistence;
 
 namespace Returspar.IntegrationTests;
 
-// API:t med demodatan påslagen, som i compose och på Render. Övriga tester startar utan den.
-public sealed class DemoDataApiFactory : PostgresApiFactory
-{
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        base.ConfigureWebHost(builder);
-        builder.UseSetting("Seed:DemoData", "true");
-    }
-}
 
 // #49 Testdata: ordrar med lager i olika statusar, så att översikten och tidslinjen har något att visa.
 public class DemoSeedTests(DemoDataApiFactory factory) : IClassFixture<DemoDataApiFactory>
@@ -25,7 +17,7 @@ public class DemoSeedTests(DemoDataApiFactory factory) : IClassFixture<DemoDataA
     [Fact]
     public async Task Demodatan_har_lager_i_alla_statusar_och_ett_som_inte_stod_pa_ordern()
     {
-        _ = factory.CreateClient();
+        StartApi();
         await using var db = DirectDb.Context(factory);
 
         var bearings = await DemoBearings(db).ToListAsync();
@@ -38,12 +30,10 @@ public class DemoSeedTests(DemoDataApiFactory factory) : IClassFixture<DemoDataA
     [Fact]
     public async Task Bada_kundforetagen_har_demoordrar()
     {
-        _ = factory.CreateClient();
+        StartApi();
         await using var db = DirectDb.Context(factory);
 
-        var customers = await db.ReturnOrders
-            .Where(o => o.CustomerReference!.StartsWith(DemoSeed.ReferencePrefix))
-            .Select(o => o.CustomerId).Distinct().CountAsync();
+        var customers = await db.DemoOrders().Select(o => o.CustomerId).Distinct().CountAsync();
 
         Assert.Equal(2, customers);
     }
@@ -62,7 +52,7 @@ public class DemoSeedTests(DemoDataApiFactory factory) : IClassFixture<DemoDataA
     [Fact]
     public async Task Tidslinjen_for_ett_skickat_lager_visar_hela_vagen_for_kunden()
     {
-        _ = factory.CreateClient();
+        StartApi();
         int orderId, bearingId;
         await using (var db = DirectDb.Context(factory))
         {
@@ -85,7 +75,7 @@ public class DemoSeedTests(DemoDataApiFactory factory) : IClassFixture<DemoDataA
     [Fact]
     public async Task En_andra_korning_skapar_inga_fler_ordrar()
     {
-        _ = factory.CreateClient();
+        StartApi();
         var before = await DemoOrderCountAsync();
 
         await factory.Services.SeedDemoDataAsync(factory.Services.GetRequiredService<IConfiguration>());
@@ -94,15 +84,38 @@ public class DemoSeedTests(DemoDataApiFactory factory) : IClassFixture<DemoDataA
         Assert.True(before > 0);
     }
 
+    // Demodatan är en bekvämlighet för den som rättar. Ett fel i den, här en databas som inte svarar, ska
+    // loggas och inte stoppa API:t när det startar.
+    [Fact]
+    public async Task Ett_fel_i_demodatan_stoppar_inte_starten()
+    {
+        var options = new DbContextOptionsBuilder<RetursparDbContext>()
+            .UseNpgsql("Host=127.0.0.1;Port=1;Database=saknas;Username=saknas;Password=saknas;Timeout=2")
+            .Options;
+        await using var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(TimeProvider.System)
+            .AddScoped(_ => new RetursparDbContext(options, new HttpCurrentUser(new HttpContextAccessor())))
+            .BuildServiceProvider();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Seed:DemoData"] = "true" })
+            .Build();
+
+        var exception = await Record.ExceptionAsync(() => services.SeedDemoDataAsync(configuration));
+
+        Assert.Null(exception);
+    }
+
+    // Seedern körs när API:t startar, och fabriken startar API:t första gången en klient skapas.
+    private void StartApi() => _ = factory.CreateClient();
+
     private static IQueryable<Bearing> DemoBearings(RetursparDbContext db) =>
-        db.ReturnOrders
-            .Where(o => o.CustomerReference!.StartsWith(DemoSeed.ReferencePrefix))
-            .SelectMany(o => o.Bearings);
+        db.DemoOrders().SelectMany(o => o.Bearings);
 
     private async Task<int> DemoOrderCountAsync()
     {
         await using var db = DirectDb.Context(factory);
-        return await db.ReturnOrders.CountAsync(o => o.CustomerReference!.StartsWith(DemoSeed.ReferencePrefix));
+        return await db.DemoOrders().CountAsync();
     }
 
     // Kundens konto för ordern: Nordverk eller Bergsbruket.

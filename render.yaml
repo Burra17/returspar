@@ -24,6 +24,8 @@ services:
         generateValue: true
       - key: Seed__Password # lösenordet för testkontona, står i README
         sync: false
+      - key: Seed__DemoData # fyra påhittade ordrar med lager i alla statusar (#49), skapas en gång
+        value: "true"
       - key: ForwardedHeaders__Enabled # API:t ligger bakom Renders proxy: taket räknas per användarens IP (MB-6)
         value: "true"
 

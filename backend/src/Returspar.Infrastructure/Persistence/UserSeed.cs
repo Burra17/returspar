@@ -16,14 +16,19 @@ public static class UserSeed
     public const string Nordverk = "Nordverk AB";
     public const string Bergsbruket = "Bergsbruket AB";
 
+    public const string NordverkCustomer = "kund@nordverk.example";
+    public const string BergsbruketCustomer = "kund@bergsbruk.example";
+    public const string Technician1 = "tekniker1@returspar.example";
+    public const string Technician2 = "tekniker2@returspar.example";
+
     private static readonly (string Email, string Role, string? Customer)[] Accounts =
     [
-        ("kund@nordverk.example", Roles.Customer, Nordverk),
+        (NordverkCustomer, Roles.Customer, Nordverk),
         // En kollega på samma företag, som ser samma ordrar (US-1.2, svar 1).
         ("kund2@nordverk.example", Roles.Customer, Nordverk),
-        ("kund@bergsbruk.example", Roles.Customer, Bergsbruket),
-        ("tekniker1@returspar.example", Roles.Technician, null),
-        ("tekniker2@returspar.example", Roles.Technician, null),
+        (BergsbruketCustomer, Roles.Customer, Bergsbruket),
+        (Technician1, Roles.Technician, null),
+        (Technician2, Roles.Technician, null),
         ("chef@returspar.example", Roles.CenterManager, null),
     ];
 
