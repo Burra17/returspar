@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Returspar.Application.Auth;
+using Returspar.Infrastructure.Persistence;
 
 namespace Returspar.Infrastructure.Auth;
 
-public sealed class AuthService(UserManager<AppUser> users, TokenIssuer tokens, RefreshTokenService refreshTokens)
+public sealed class AuthService(UserManager<AppUser> users, TokenIssuer tokens, RefreshTokenService refreshTokens,
+    RetursparDbContext db)
     : IAuthService
 {
     // En hash som aldrig matchar. Okänd e-post kontrolleras mot den, så att båda vägarna tar lika lång tid.
@@ -75,7 +78,10 @@ public sealed class AuthService(UserManager<AppUser> users, TokenIssuer tokens, 
             return null;
         }
 
-        return new CurrentUserResponse(user.Id, user.Email!, await GetRoleAsync(user), user.CustomerId);
+        var customerName = user.CustomerId is { } customerId
+            ? await db.Customers.Where(c => c.Id == customerId).Select(c => c.Name).SingleOrDefaultAsync(cancellationToken)
+            : null;
+        return new CurrentUserResponse(user.Id, user.Email!, await GetRoleAsync(user), user.CustomerId, customerName);
     }
 
     // Varje användare har exakt en roll i Returspår.

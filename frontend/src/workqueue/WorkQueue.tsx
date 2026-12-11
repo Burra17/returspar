@@ -3,7 +3,9 @@ import { useId, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError, errorMessage } from '../api/client'
 import { useAuth } from '../auth/auth'
-import { statusLabel, type BearingStatus } from '../orders/status'
+import { type BearingStatus } from '../orders/status'
+import { Loading } from '../ui/Loading'
+import { StatusBadge } from '../ui/StatusBadge'
 
 // Det som alla kort i kön visar.
 type CardInfo = {
@@ -57,7 +59,7 @@ export function WorkQueue() {
     },
   })
 
-  if (queue.isPending) return <p>Laddar kön…</p>
+  if (queue.isPending) return <Loading text="Laddar kön…" />
 
   if (queue.isError) {
     return (
@@ -96,7 +98,9 @@ export function WorkQueue() {
         <QueueSection title="Mina i arbete">
           {inProgress.map((card) => (
             <Card key={card.bearingId} card={card} days={card.daysInStatus}>
-              <p>{statusLabel(card.status)}</p>
+              <p>
+                <StatusBadge status={card.status} />
+              </p>
               <button
                 type="button"
                 aria-label={`Öppna ${card.serialNumber}`}

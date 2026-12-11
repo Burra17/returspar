@@ -7,6 +7,8 @@ export type CurrentUser = {
   email: string
   role: Role
   customerId: number | null
+  // Kundens företag, för headern (#87). Null för tekniker och centrumchef.
+  customerName: string | null
 }
 
 export type Session = {

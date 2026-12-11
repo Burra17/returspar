@@ -1,0 +1,49 @@
+/* #87: färger, avstånd och former på ett ställe. Allt annat i CSS:en använder variablerna. */
+:root {
+  --font: 'Inter Variable', system-ui, sans-serif;
+
+  --color-text: #1f2937;
+  --color-muted: #6b7280;
+  --color-border: #d1d5db;
+  --color-surface: #f8fafc;
+  --color-background: #ffffff;
+
+  /* Huvudfärgen: en återhållsam blå, utan att efterlikna någon annans profil. */
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e40af;
+  --color-primary-soft: #e8f0fe;
+  --color-on-primary: #ffffff;
+
+  --color-error: #b42318;
+  --color-error-soft: #fef3f2;
+  --color-success: #067647;
+  --color-success-soft: #ecfdf3;
+
+  /* Statusfärgerna: grå väntar, blå och lila är hos oss, gul pågår, grön klar, röd skrotad. Varje status
+     har en egen färg, så att Mottagen och Inspekterad inte ser ut som Registrerad. Listan över statusar
+     finns i orders/status.ts. */
+  --status-waiting: #475467;
+  --status-waiting-soft: #f2f4f7;
+  --status-received: var(--color-primary);
+  --status-received-soft: var(--color-primary-soft);
+  --status-inspected: #6941c6;
+  --status-inspected-soft: #f4f3ff;
+  --status-in-progress: #b54708;
+  --status-in-progress-soft: #fffaeb;
+  --status-done: var(--color-success);
+  --status-done-soft: var(--color-success-soft);
+  --status-scrapped: var(--color-error);
+  --status-scrapped-soft: var(--color-error-soft);
+
+  --radius: 8px;
+  --radius-small: 4px;
+  --radius-large: 12px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --shadow: 0 1px 3px rgb(16 24 40 / 10%), 0 1px 2px rgb(16 24 40 / 6%);
+}

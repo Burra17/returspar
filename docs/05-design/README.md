@@ -23,7 +23,10 @@ En rad per order med en sammanfattning ("3 klara · 1 skrotas · 2 insp") och en
 ## Gemensamt för alla vyer
 
 - Efter inloggningen landar varje roll på sin egen startvy: kunden på orderlistan, teknikern på kön och centrumchefen på översikten.
-- Överst syns namn, roll, företag och en knapp för att logga ut.
+- Överst syns appens namn, som leder till rollens startvy, kundens företag, e-post, roll och en knapp för att logga ut. Användarna har inga namn i Returspår, så e-posten visas i stället. Tekniker och centrumchef hör inte till något kundföretag och ser inget företag ([#87](https://github.com/Burra17/returspar/issues/87)).
+- **Gemensamt utseende** ([#87](https://github.com/Burra17/returspar/issues/87)): CSS:en i `frontend/src/styles/` har fyra filer. `tokens.css` har färger, avstånd och former som variabler, och resten av CSS:en använder bara dem. `base.css` ger knappar, fält, tabeller, länkar, fel och bekräftelser sin stil, så vyerna behöver inga egna klasser för dem. `components.css` har de delade delarna i `ui/` plus headern och inloggningen, och `views.css` de enskilda vyernas klasser. En återhållsam blå huvudfärg och en färg per status: grå väntar, blå mottagen, lila inspekterad, gul under arbete, grön skickad tillbaka och röd skrotad. Typsnittet är Inter, som i prototypen.
+- **Delade komponenter i `frontend/src/ui/`:** `Loading` (snurra och text, uppläst av skärmläsare) för alla laddningslägen och `StatusBadge` för lagrets status som färgad etikett, alltid med text så att statusen inte bara bärs av färgen.
+- **Långsam start:** API:t på Render somnar efter 15 minuter. Inloggningssidan väcker det medan användaren skriver, och tar inloggningen mer än 3 sekunder förklaras väntan.
 - Kunden och centrumchefen arbetar vid dator, teknikern på surfplatta. Alla vyer ska också fungera på dator.
 
 ## Vyer

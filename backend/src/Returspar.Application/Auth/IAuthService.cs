@@ -7,7 +7,8 @@ public sealed record RefreshTokenRequest(string RefreshToken);
 // Access token (15 minuter) och refresh token (byts vid varje förnyelse, kedjan lever högst 7 dagar).
 public sealed record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt, string RefreshToken);
 
-public sealed record CurrentUserResponse(string Id, string Email, string Role, int? CustomerId);
+// CustomerName visas i headern (#87). Null för tekniker och centrumchef, som inte hör till något kundföretag.
+public sealed record CurrentUserResponse(string Id, string Email, string Role, int? CustomerId, string? CustomerName);
 
 // Det API:t behöver för inloggning. Identity och JWT ligger bakom gränssnittet, i Infrastructure.
 public interface IAuthService

@@ -1,6 +1,12 @@
 // API:ts adress bakas in när appen byggs (VITE_API_URL). Lokalt: frontend/.env.development.
 const baseUrl = import.meta.env.VITE_API_URL ?? ''
 
+// API:t på Render somnar efter 15 minuter utan trafik och tar upp till en minut att väcka. Inloggningen
+// väcker det medan användaren skriver (#87). Svaret och eventuella fel spelar ingen roll.
+export function wakeApi() {
+  fetch(`${baseUrl}/health`).catch(() => {})
+}
+
 // Felen per fält från ValidationProblemDetails, till exempel { 'bearings[1].serialNumber': ['...'] }.
 export type FieldErrors = Record<string, string[]>
 

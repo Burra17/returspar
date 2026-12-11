@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/auth'
+import { Loading } from '../ui/Loading'
+import { StatusBadge } from '../ui/StatusBadge'
 import { formatDateTime } from './dateTime'
 import { damageTypeLabel, type DamageType } from './damageType'
 import { outcomeLabel, type Outcome } from './outcome'
@@ -44,7 +46,7 @@ export function BearingPage() {
   if (bearing.isPending) {
     return (
       <main>
-        <p>Hämtar lagret…</p>
+        <Loading text="Hämtar lagret…" />
         {back}
       </main>
     )
@@ -76,7 +78,9 @@ export function BearingPage() {
       <p>
         {bearingTypeName} · {size} · Order {orderNumber}
       </p>
-      <p>Status: {statusLabel(status)}</p>
+      <p>
+        Status: <StatusBadge status={status} />
+      </p>
 
       <section className="decision-summary" aria-label="Beslut">
         {decision ? (

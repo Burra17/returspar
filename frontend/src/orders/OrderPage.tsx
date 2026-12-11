@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/auth'
+import { Loading } from '../ui/Loading'
+import { StatusBadge, StatusCounts } from '../ui/StatusBadge'
 import { outcomeLabel, type Outcome } from './outcome'
-import { formatStatusCounts, statusLabel, type BearingStatus } from './status'
+import { type BearingStatus } from './status'
 
 type OrderBearing = {
   id: number
@@ -39,7 +41,7 @@ export function OrderPage() {
   if (order.isPending) {
     return (
       <main>
-        <p>Hämtar ordern…</p>
+        <Loading text="Hämtar ordern…" />
         {back}
       </main>
     )
@@ -70,7 +72,9 @@ export function OrderPage() {
       <p>
         Referens {customerReference ?? '–'} · Skickad {new Date(createdAt).toLocaleDateString('sv-SE')}
       </p>
-      <p>{formatStatusCounts(statusCounts)}</p>
+      <p>
+        <StatusCounts counts={statusCounts} />
+      </p>
 
       <table className="order-table">
         <thead>
@@ -91,7 +95,9 @@ export function OrderPage() {
               </td>
               <td>{bearing.bearingTypeName}</td>
               <td>{bearing.size}</td>
-              <td>{statusLabel(bearing.status)}</td>
+              <td>
+                <StatusBadge status={bearing.status} />
+              </td>
               <td>{bearing.outcome ? outcomeLabel(bearing.outcome) : '–'}</td>
             </tr>
           ))}

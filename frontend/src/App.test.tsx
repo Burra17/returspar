@@ -31,6 +31,8 @@ const tokens = (access: string, refresh: string) =>
   json({ accessToken: access, expiresAt: '2099-01-01T00:00:00Z', refreshToken: refresh })
 const user = (role = 'Kund', customerName: string | null = null) =>
   json({ id: '1', email: 'x@example', role, customerId: null, customerName })
+// Raden "Status: …" på inspektionen, där statusen är en egen etikett (#87).
+const statusLine = () => screen.getByText(/^Status:/).closest('p')
 // Ett anrop som aldrig får svar, för att se vad sidan visar medan den väntar.
 const never = () => new Promise<Response>(() => {})
 const bearer = (init: RequestInit | undefined) =>
@@ -146,6 +148,8 @@ describe('#87 Designgrund', () => {
     // Den falska klockan styr bara väntan efter klicket.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     fireEvent.click(screen.getByRole('button', { name: 'Logga in' }))
+    // TanStack Query meddelar ändringar med setTimeout(0), så inloggningen syns som pågående först här.
+    act(() => vi.advanceTimersByTime(0))
 
     act(() => vi.advanceTimersByTime(2900))
     expect(screen.queryByText(/Servern startar/)).not.toBeInTheDocument()
@@ -992,7 +996,7 @@ describe('US-2.2 Registrera beslut', () => {
         ),
     })
 
-    expect(screen.getByText(/Status: Inspekterad/)).toBeInTheDocument()
+    expect(statusLine()).toHaveTextContent('Status: Inspekterad')
     expect(screen.getByText(/Beslut: Renovera/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Spara beslut' })).not.toBeInTheDocument()
   })
@@ -1087,13 +1091,13 @@ describe('US-2.6 Flytta lagret genom stegen', () => {
     })
 
     expect(screen.getByText(/Beslut: Renovera/)).toBeInTheDocument()
-    expect(screen.getByText(/Status: Inspekterad sedan/)).toBeInTheDocument()
+    expect(statusLine()).toHaveTextContent('Status: Inspekterad sedan')
     // Kort månad utan punkt, som i Q7: 9 dec 11:00.
-    expect(screen.getByText(/Status: Inspekterad sedan/)).not.toHaveTextContent('dec.')
+    expect(statusLine()).not.toHaveTextContent('dec.')
     expect(screen.queryByRole('button', { name: 'Skrota' })).not.toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Starta arbete' }))
 
-    expect(await screen.findByText(/Status: Under arbete/)).toBeInTheDocument()
+    await waitFor(() => expect(statusLine()).toHaveTextContent('Status: Under arbete'))
     expect(api.bodySentTo('POST /api/bearings/8/status')).toEqual({ status: 'InProgress' })
     expect(screen.getByRole('button', { name: 'Skicka tillbaka' })).toBeInTheDocument()
   })
@@ -1108,7 +1112,7 @@ describe('US-2.6 Flytta lagret genom stegen', () => {
     expect(api.callsTo('POST /api/bearings/8/status')).toBe(0)
     await u.click(screen.getByRole('button', { name: 'Bekräfta: Skicka tillbaka' }))
 
-    expect(await screen.findByText(/Status: Skickad tillbaka/)).toBeInTheDocument()
+    await waitFor(() => expect(statusLine()).toHaveTextContent('Status: Skickad tillbaka'))
     expect(api.bodySentTo('POST /api/bearings/8/status')).toEqual({ status: 'ReturnedToCustomer' })
     expect(screen.queryByRole('button', { name: /Skicka tillbaka/ })).not.toBeInTheDocument()
   })
@@ -1123,7 +1127,7 @@ describe('US-2.6 Flytta lagret genom stegen', () => {
     await u.click(screen.getByRole('button', { name: 'Skrota' }))
     await u.click(screen.getByRole('button', { name: 'Bekräfta: Skrota' }))
 
-    expect(await screen.findByText(/Status: Skrotad/)).toBeInTheDocument()
+    await waitFor(() => expect(statusLine()).toHaveTextContent('Status: Skrotad'))
     expect(api.bodySentTo('POST /api/bearings/8/status')).toEqual({ status: 'Scrapped' })
   })
 
@@ -1199,7 +1203,10 @@ describe('US-1.3 Se en order och dess lager', () => {
 
     expect(await screen.findByRole('heading', { name: 'Order RO-1012' })).toBeInTheDocument()
     expect(screen.getByText(/IO-55/)).toBeInTheDocument()
-    expect(screen.getByText(/3 Mottagen · 1 Inspekterad · 1 Saknas/)).toBeInTheDocument()
+    // Varje status är en egen etikett (#87). Skiljetecknet läses upp men syns inte.
+    expect(screen.getByText('3 Mottagen').closest('.status-counts')).toHaveTextContent(
+      '3 Mottagen · 1 Inspekterad · 1 Saknas',
+    )
     const rows = screen.getAllByRole('row')
     // Rubrikraden och fem lager, i den ordning API:t skickar dem.
     expect(rows).toHaveLength(6)

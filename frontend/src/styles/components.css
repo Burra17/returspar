@@ -1,0 +1,142 @@
+/* #87: de delade delarna: header, inloggning, laddning och statusetiketter (frontend/src/ui). */
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.app-name {
+  color: var(--color-text);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.app-user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-size: 0.875rem;
+}
+
+.app-role {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* Vy 1 Inloggning: ett centrerat kort som i prototypen. */
+.login {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 100vh;
+  padding: var(--space-6) var(--space-4);
+}
+
+.login h1 {
+  margin-bottom: var(--space-2);
+  font-size: 2.25rem;
+}
+
+.login-tagline {
+  margin: 0 0 var(--space-6);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.login-card {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 24rem;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  box-shadow: var(--shadow);
+}
+
+.login-card button {
+  width: 100%;
+  min-height: 3rem;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-muted);
+}
+
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.status-counts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.125rem var(--space-2);
+  border-radius: 999px;
+  background: var(--status-waiting-soft);
+  color: var(--status-waiting);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-badge[data-status='Received'] {
+  background: var(--status-received-soft);
+  color: var(--status-received);
+}
+
+.status-badge[data-status='Inspected'] {
+  background: var(--status-inspected-soft);
+  color: var(--status-inspected);
+}
+
+.status-badge[data-status='InProgress'] {
+  background: var(--status-in-progress-soft);
+  color: var(--status-in-progress);
+}
+
+.status-badge[data-status='ReturnedToCustomer'] {
+  background: var(--status-done-soft);
+  color: var(--status-done);
+}
+
+.status-badge[data-status='Scrapped'] {
+  background: var(--status-scrapped-soft);
+  color: var(--status-scrapped);
+}
