@@ -1329,9 +1329,17 @@ describe('US-1.4 Se beslut, skäl och tidslinje för ett lager', () => {
   })
 })
 
+// Översiktens svar. Mätvärde 2 har ett eget standardvärde så att varje test bara anger det det prövar.
+const followedInApp = (percent: number | null, followed: number, orders: number) => ({
+  periodDays: 30,
+  percent,
+  followed,
+  orders,
+})
+
 describe('US-3.1 Medianledtid', () => {
-  const dashboard = (toDecision: object, toReturned: object) =>
-    json({ leadTime: { periodDays: 30, toDecision, toReturned } })
+  const dashboard = (toDecision: object, toReturned: object, followed = followedInApp(null, 0, 0)) =>
+    json({ leadTime: { periodDays: 30, toDecision, toReturned }, followedInApp: followed })
 
   // Inloggad centrumchef som landar på översikten.
   async function openOverview(handler: Handler) {
@@ -1374,6 +1382,26 @@ describe('US-3.1 Medianledtid', () => {
     expect(await screen.findByText('Hämtar översikten…')).toBeInTheDocument()
   })
 
+  it('matvarde 2 visar andelen ordrar som foljs i appen', async () => {
+    await openOverview(() =>
+      dashboard({ medianDays: 3, count: 5 }, { medianDays: null, count: 0 }, followedInApp(200 / 3, 2, 3)),
+    )
+
+    const followed = await screen.findByRole('region', { name: 'Ordrar som följs i appen' })
+    expect(followed).toHaveTextContent('67 %')
+    expect(followed).toHaveTextContent('2 av 3 ordrar senaste 30 dagarna')
+  })
+
+  it('matvarde 2 med for fa ordrar visar for lite data', async () => {
+    await openOverview(() =>
+      dashboard({ medianDays: 3, count: 5 }, { medianDays: null, count: 0 }, followedInApp(null, 1, 2)),
+    )
+
+    const followed = await screen.findByRole('region', { name: 'Ordrar som följs i appen' })
+    expect(followed).toHaveTextContent('För lite data')
+    expect(followed).toHaveTextContent('1 av 2 ordrar senaste 30 dagarna')
+  })
+
   it('fel vid hamtning kan forsokas igen', async () => {
     let calls = 0
     const api = await openOverview(() =>
@@ -1404,6 +1432,7 @@ describe('US-3.3 Materialbesparing', () => {
             toDecision: { medianDays: 3, count: 5 },
             toReturned: { medianDays: null, count: 0 },
           },
+          followedInApp: followedInApp(null, 0, 0),
         }),
       'GET /api/saved-steel': () =>
         json([steel('Nordverk AB', '2026-12', 14), steel('Bergsbruket AB', '2026-11', 0.091)]),

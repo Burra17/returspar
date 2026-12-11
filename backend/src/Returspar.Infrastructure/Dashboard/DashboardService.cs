@@ -17,7 +17,9 @@ public sealed class DashboardService(RetursparDbContext db, TimeProvider time) :
         var toDecision = await DurationsFromReceivedAsync(BearingStatus.Inspected, since, cancellationToken);
         var toReturned = await DurationsFromReceivedAsync(BearingStatus.ReturnedToCustomer, since, cancellationToken);
 
-        return new DashboardResponse(new LeadTimeResponse(LeadTime.PeriodDays, Median(toDecision), Median(toReturned)));
+        return new DashboardResponse(
+            new LeadTimeResponse(LeadTime.PeriodDays, Median(toDecision), Median(toReturned)),
+            new FollowedInAppResponse(LeadTime.PeriodDays, null, 0, 0));
     }
 
     // Tiden från lagrets första Mottagen till dess första byte till status, för lager där bytet skedde efter since.
