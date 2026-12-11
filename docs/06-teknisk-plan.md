@@ -205,7 +205,7 @@ Hur detta prövas mot den driftsatta appen dokumenteras i `docs/sakerhet` i Del 
 
 ### Missbruksberättelser och deras tester
 
-Integrationstesterna som bevisar att det som ska nekas nekas. Varje rad läggs till i PR:en som stänger berättelsen.
+Integrationstesterna som bevisar att det som ska nekas nekas. Varje rad läggs till i PR:en som stänger berättelsen. Samma berättelser prövades också med curl mot den driftsatta appen, se [sakerhet.md](sakerhet.md).
 
 | Berättelse | Det som nekas | Tester |
 |---|---|---|
