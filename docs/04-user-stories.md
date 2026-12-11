@@ -338,7 +338,7 @@ Issue: [#39](https://github.com/Burra17/returspar/issues/39) · Use case: UC-3
 
 **Ska nekas:**
 - [ ] **Givet** ett lager *Skickad tillbaka* eller *Skrotad* **när** jag skickar ett nytt beslut **så** svarar API:t 409.
-- [ ] **Givet** ett ändrat beslut **när** jag försöker ta bort den tidigare raden i historiken **så** finns ingen endpoint för det (405).
+- [ ] **Givet** ett beslutat lager **när** jag försöker ta bort ett beslut eller en statusändring (`DELETE` på `/decisions` eller `/status`) **så** finns ingen endpoint för det (405), och beslutet och statusen är oförändrade.
 
 Issue: [#40](https://github.com/Burra17/returspar/issues/40) · Use case: UC-3
 
