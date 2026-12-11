@@ -107,6 +107,19 @@ public class CustomerBearingTests(PostgresApiFactory factory) : IClassFixture<Po
         Assert.DoesNotContain("C-5", await response.Content.ReadAsStringAsync());
     }
 
+    // MB-1: teknikerns adress för lagret är bara för personal. Kunden når den inte ens för sitt eget lager.
+    [Fact]
+    public async Task MB1_kunden_far_403_pa_teknikerns_adress_for_lagret()
+    {
+        var (_, id) = await CreateDecidedAsync("C-5B", scrapped: false);
+        var customer = await factory.CreateLoggedInClientAsync(Customer);
+
+        var response = await customer.GetAsync($"/api/bearings/{id}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.DoesNotContain("C-5B", await response.Content.ReadAsStringAsync());
+    }
+
     [Fact]
     public async Task Ett_lager_fran_en_annan_order_ger_404()
     {
