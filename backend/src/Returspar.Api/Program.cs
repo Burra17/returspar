@@ -5,6 +5,7 @@ using Returspar.Infrastructure;
 using Returspar.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddSecurityHeaders();
 
 // Enums skickas som namn ("Refurbish", "Cracking"), inte som tal, så att ordningen i enumen kan ändras.
 builder.Services.AddControllers()
@@ -16,7 +17,6 @@ builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddJwtAuthentication();
 builder.Services.AddAuthRateLimiting(builder.Configuration);
-builder.Services.AddProxySupport();
 
 // Bara frontendens egen adress får anropa API:t från webbläsaren.
 // localhost:8081 i compose, Renders adress för frontenden i drift.
@@ -28,7 +28,8 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 // Först av allt, så att taket och loggar ser användarens adress och inte Renders proxy.
-app.UseForwardedHeadersBehindProxy();
+app.UseClientIpBehindProxy();
+app.UseSecurityHeaders();
 
 // Migreringar körs när API:t startar. Render kör bara en instans på gratisnivån,
 // så två instanser kan inte migrera samtidigt.

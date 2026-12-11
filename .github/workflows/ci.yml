@@ -117,7 +117,9 @@ jobs:
   deploy:
     name: Deploy to Render
     needs: ci-ok
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # !cancelled() behövs: utan den hoppas jobbet över när backend eller frontend hoppats över, eftersom
+    # GitHub då hoppar över alla jobb längre ner i kedjan (#51, F5).
+    if: ${{ !cancelled() && needs.ci-ok.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     environment: production
     steps:
