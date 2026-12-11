@@ -36,13 +36,17 @@ export function OrderPage() {
     queryFn: () => authFetch<OrderDetail>(`/api/orders/${encodeURIComponent(orderId)}`),
   })
 
-  const back = <Link to="/ordrar">Tillbaka till ordrarna</Link>
+  const back = (
+    <Link to="/ordrar" className="back-link">
+      <span aria-hidden="true">← </span>Tillbaka till ordrarna
+    </Link>
+  )
 
   if (order.isPending) {
     return (
       <main>
-        <Loading text="Hämtar ordern…" />
         {back}
+        <Loading text="Hämtar ordern…" />
       </main>
     )
   }
@@ -51,6 +55,7 @@ export function OrderPage() {
     const notFound = order.error instanceof ApiError && order.error.status === 404
     return (
       <main>
+        {back}
         <h1>Order</h1>
         <div role="alert">
           <p>{notFound ? 'Ordern finns inte' : 'Kunde inte hämta ordern'}</p>
@@ -60,7 +65,6 @@ export function OrderPage() {
             </button>
           )}
         </div>
-        {back}
       </main>
     )
   }
@@ -68,42 +72,48 @@ export function OrderPage() {
   const { orderNumber, customerReference, createdAt, statusCounts, bearings } = order.data
   return (
     <main>
-      <h1>Order {orderNumber}</h1>
-      <p>
-        Referens {customerReference ?? '–'} · Skickad {new Date(createdAt).toLocaleDateString('sv-SE')}
-      </p>
-      <p>
-        <StatusCounts counts={statusCounts} />
-      </p>
-
-      <table className="order-table">
-        <thead>
-          <tr>
-            <th scope="col">Serienummer</th>
-            <th scope="col">Lagertyp</th>
-            <th scope="col">Storlek</th>
-            <th scope="col">Status</th>
-            <th scope="col">Beslut</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bearings.map((bearing) => (
-            <tr key={bearing.id}>
-              <td>
-                <Link to={`/ordrar/${order.data.id}/lager/${bearing.id}`}>{bearing.serialNumber}</Link>
-                {bearing.unannounced && <span className="unannounced"> Inte anmält</span>}
-              </td>
-              <td>{bearing.bearingTypeName}</td>
-              <td>{bearing.size}</td>
-              <td>
-                <StatusBadge status={bearing.status} />
-              </td>
-              <td>{bearing.outcome ? outcomeLabel(bearing.outcome) : '–'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
       {back}
+      <h1>Order {orderNumber}</h1>
+      <dl className="order-facts surface">
+        <dt>Referens</dt>
+        <dd>{customerReference ?? '–'}</dd>
+        <dt>Skickad</dt>
+        <dd>{new Date(createdAt).toLocaleDateString('sv-SE')}</dd>
+        <dt>Status</dt>
+        <dd>
+          <StatusCounts counts={statusCounts} />
+        </dd>
+      </dl>
+
+      <div className="table-scroll">
+        <table className="order-table">
+          <thead>
+            <tr>
+              <th scope="col">Serienummer</th>
+              <th scope="col">Lagertyp</th>
+              <th scope="col">Storlek</th>
+              <th scope="col">Status</th>
+              <th scope="col">Beslut</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bearings.map((bearing) => (
+              <tr key={bearing.id}>
+                <td>
+                  <Link to={`/ordrar/${order.data.id}/lager/${bearing.id}`}>{bearing.serialNumber}</Link>
+                  {bearing.unannounced && <span className="unannounced"> Inte anmält</span>}
+                </td>
+                <td>{bearing.bearingTypeName}</td>
+                <td>{bearing.size}</td>
+                <td>
+                  <StatusBadge status={bearing.status} />
+                </td>
+                <td>{bearing.outcome ? outcomeLabel(bearing.outcome) : '–'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </main>
   )
 }

@@ -307,6 +307,7 @@ describe('US-1.1 Skicka in returorder', () => {
       'Står på lagret, till exempel NV-D201',
     )
   })
+
   async function fillRow(n: number, type: string, size: string, serial: string) {
     const u = userEvent.setup()
     await u.selectOptions(within(row(n)).getByLabelText('Lagertyp'), type)
@@ -380,7 +381,7 @@ describe('US-1.1 Skicka in returorder', () => {
     expect(contact).toHaveAccessibleDescription('Ange kontaktperson.')
     expect(contact).toHaveAttribute('aria-invalid', 'true')
     const serial2 = within(row(2)).getByLabelText('Serienummer')
-    expect(serial2).toHaveAccessibleDescription('Serienumret finns redan i ordern.')
+    expect(serial2).toHaveAccessibleDescription(/^Serienumret finns redan i ordern\./)
     expect(within(row(1)).getByLabelText('Serienummer')).not.toHaveAttribute('aria-invalid', 'true')
     // Kunden står kvar på formuläret med det som skrevs.
     expect(screen.getByRole('heading', { name: 'Ny returorder' })).toBeInTheDocument()
@@ -421,7 +422,7 @@ describe('US-1.1 Skicka in returorder', () => {
     // Raden med felet är nu rad 1, och felet ska stå kvar på den och inte hamna på någon annan.
     const serial = within(row(1)).getByLabelText('Serienummer')
     expect(serial).toHaveValue('SN-1')
-    expect(serial).toHaveAccessibleDescription('Serienumret finns redan i ordern.')
+    expect(serial).toHaveAccessibleDescription(/^Serienumret finns redan i ordern\./)
     expect(screen.getAllByText('Serienumret finns redan i ordern.')).toHaveLength(1)
   })
 
@@ -1345,7 +1346,9 @@ describe('US-1.4 Se beslut, skäl och tidslinje för ett lager', () => {
     await openBearing('SN-1', { 'GET /api/orders/12/bearings/1': () => json(scrapped) })
 
     expect(await screen.findByRole('heading', { name: 'Lager SN-1' })).toBeInTheDocument()
-    expect(screen.getByText(/Beslut: Skrota/)).toHaveTextContent(/fattat 10 dec \d\d:\d\d/)
+    expect(screen.getByText('Beslut: Skrota')).toBeInTheDocument()
+    // Datumet står i mindre text under utfallet (#89).
+    expect(screen.getByText(/Fattat 10 dec \d\d:\d\d/)).toBeInTheDocument()
     expect(screen.getByText(/Skadeklass 4/)).toBeInTheDocument()
     expect(screen.getByText(/Sprickbildning, Korrosion/)).toBeInTheDocument()
     expect(screen.getByText(/Spricka i ytterringen/)).toBeInTheDocument()

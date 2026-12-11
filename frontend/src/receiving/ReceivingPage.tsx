@@ -147,7 +147,7 @@ export function ReceivingPage() {
   return (
     <main>
       <h1>Ta emot {current.orderNumber}</h1>
-      <dl className="order-facts">
+      <dl className="order-facts surface">
         <dt>Kund</dt>
         <dd>{current.customerName}</dd>
         <dt>Kontaktperson</dt>
@@ -176,41 +176,43 @@ export function ReceivingPage() {
       )}
 
       <form onSubmit={handleSubmit} noValidate className="order-form">
-        <table className="order-table">
-          <thead>
-            <tr>
-              {!isReceived && <th>Finns i paketet</th>}
-              <th>Lagertyp</th>
-              <th>Storlek</th>
-              <th>Serienummer</th>
-              <th>Status</th>
-              <th>Kommentar</th>
-            </tr>
-          </thead>
-          <tbody>
-            {current.bearings.map((b) => (
-              <tr key={b.id}>
-                {!isReceived && (
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Finns i paketet: ${b.serialNumber}`}
-                      checked={checked.has(b.id)}
-                      onChange={() => toggle(b.id)}
-                    />
-                  </td>
-                )}
-                <td>{b.bearingTypeName}</td>
-                <td>{b.size}</td>
-                <td>{b.serialNumber}</td>
-                <td>
-                  <StatusBadge status={b.status} />
-                </td>
-                <td>{b.receiptComment}</td>
+        <div className="table-scroll">
+          <table className="order-table">
+            <thead>
+              <tr>
+                {!isReceived && <th>Finns i paketet</th>}
+                <th>Lagertyp</th>
+                <th>Storlek</th>
+                <th>Serienummer</th>
+                <th>Status</th>
+                <th>Kommentar</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {current.bearings.map((b) => (
+                <tr key={b.id}>
+                  {!isReceived && (
+                    <td>
+                      <input
+                        type="checkbox"
+                        aria-label={`Finns i paketet: ${b.serialNumber}`}
+                        checked={checked.has(b.id)}
+                        onChange={() => toggle(b.id)}
+                      />
+                    </td>
+                  )}
+                  <td>{b.bearingTypeName}</td>
+                  <td>{b.size}</td>
+                  <td>{b.serialNumber}</td>
+                  <td>
+                    <StatusBadge status={b.status} />
+                  </td>
+                  <td>{b.receiptComment}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         {!isReceived && (
           <>
