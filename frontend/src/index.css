@@ -144,3 +144,16 @@ main {
 .suggestion {
   font-weight: 600;
 }
+
+/* US-2.6: beslutet och nästa steg. Stor knapp av samma skäl som i kön. */
+.decision-summary {
+  border-left: 4px solid #ccc;
+  padding-left: 1rem;
+  margin: 1rem 0;
+}
+
+.next-step {
+  min-height: 3rem;
+  min-width: 12rem;
+  font-size: 1.1rem;
+}

@@ -41,6 +41,7 @@ public class MoveBearingTests(PostgresApiFactory factory) : IClassFixture<Postgr
         var tech = await factory.CreateLoggedInClientAsync(Technician);
         await MoveAsync(tech, id, "InProgress");
         factory.Clock.Advance(TimeSpan.FromDays(3));
+        tech = await factory.CreateLoggedInClientAsync(Technician); // Den förra token har gått ut.
 
         var response = await MoveAsync(tech, id, "ReturnedToCustomer");
 
@@ -103,6 +104,27 @@ public class MoveBearingTests(PostgresApiFactory factory) : IClassFixture<Postgr
         Assert.Equal("Inspected", (await GetAsync(tech, id)).GetProperty("status").GetString());
     }
 
+    [Fact]
+    public async Task MB3_en_kollegas_lager_ger_403_aven_utan_steg()
+    {
+        var id = await factory.CreateDecidedBearingAsync("M-6B", decidedBy: Colleague);
+        var tech = await factory.CreateLoggedInClientAsync(Technician);
+
+        var response = await tech.PostAsJsonAsync($"/api/bearings/{id}/status", new { });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Okant_lager_utan_steg_ger_404()
+    {
+        var tech = await factory.CreateLoggedInClientAsync(Technician);
+
+        var response = await tech.PostAsJsonAsync("/api/bearings/999999/status", new { });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     [Theory]
     [InlineData(TestOrders.Customer)]
     [InlineData(TestOrders.Manager)]
@@ -152,6 +174,7 @@ public class MoveBearingTests(PostgresApiFactory factory) : IClassFixture<Postgr
         await MoveAsync(tech, returned, "InProgress");
         await MoveAsync(tech, returned, "ReturnedToCustomer");
         factory.Clock.Advance(TimeSpan.FromDays(2));
+        tech = await factory.CreateLoggedInClientAsync(Technician); // Den förra token har gått ut.
         await MoveAsync(tech, inProgress, "InProgress");
 
         var queue = await tech.GetFromJsonAsync<JsonElement>("/api/bearings/queue");

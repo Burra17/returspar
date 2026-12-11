@@ -20,6 +20,7 @@ public sealed class InspectionService(
                 join order in db.ReturnOrders on bearing.ReturnOrderId equals order.Id
                 join type in db.BearingTypes on bearing.BearingTypeId equals type.Id
                 join customer in db.Customers on order.CustomerId equals customer.Id
+                join latest in db.LatestStatusChanges() on bearing.Id equals latest.BearingId
                 select new
                 {
                     bearing.Id,
@@ -29,6 +30,7 @@ public sealed class InspectionService(
                     CustomerName = customer.Name,
                     order.OrderNumber,
                     bearing.Status,
+                    StatusChangedAt = latest.ChangedAt,
                     bearing.ReceivedAt,
                     bearing.StartedAt,
                     bearing.ReceiptComment,
@@ -44,7 +46,7 @@ public sealed class InspectionService(
         }
 
         return new InspectionResponse(row.Id, row.SerialNumber, row.Size, row.TypeName, row.CustomerName,
-            row.OrderNumber, row.Status.ToString(), default, row.ReceivedAt, row.StartedAt, row.OwnerId, row.OwnerEmail,
+            row.OrderNumber, row.Status.ToString(), row.StatusChangedAt, row.ReceivedAt, row.StartedAt, row.OwnerId, row.OwnerEmail,
             row.ReceiptComment, row.Decision is null ? null : DecisionResponse.From(row.Decision));
     }
 
@@ -85,7 +87,42 @@ public sealed class InspectionService(
         return await GetAsync(bearingId, cancellationToken);
     }
 
-    public Task<InspectionResponse?> MoveAsync(
-        int bearingId, MoveBearingRequest request, string technicianId, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public async Task<InspectionResponse?> MoveAsync(
+        int bearingId, MoveBearingRequest request, string technicianId, CancellationToken cancellationToken)
+    {
+        // Bara det gällande beslutet behövs för att avgöra vilka steg som är tillåtna.
+        var bearing = await db.Bearings()
+            .Include(b => b.Decisions.Where(d => d.IsCurrent))
+            .SingleOrDefaultAsync(b => b.Id == bearingId, cancellationToken);
+        if (bearing is null)
+        {
+            return null;
+        }
+
+        // Ägaren före valideringen, som i DecideAsync: en kollega får 403 och aldrig 400 (MB-3).
+        try
+        {
+            bearing.RequireOwner(technicianId);
+        }
+        catch (NotOwnerException) when (bearing.OwnerId is not null)
+        {
+            throw await db.OwnedByAsync(bearing.OwnerId, cancellationToken);
+        }
+
+        await moveValidator.ValidateAndThrowAsync(request, cancellationToken);
+
+        bearing.MoveTo(request.Status!.Value, technicianId, time.GetUtcNow());
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (LostRace.Is(ex))
+        {
+            // Lagret flyttades efter att vi läste det, till exempel av ett dubbelklick som hann spara först.
+            throw new InvalidStatusTransitionException("Lagret har redan flyttats till ett annat steg.");
+        }
+
+        return await GetAsync(bearingId, cancellationToken);
+    }
 }

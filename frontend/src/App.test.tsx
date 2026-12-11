@@ -764,6 +764,7 @@ describe('US-2.2 Registrera beslut', () => {
     customerName: 'Nordverk AB',
     orderNumber: 'RO-1001',
     status: 'Received',
+    statusChangedAt: '2026-12-05T08:00:00Z',
     receivedAt: '2026-12-05T08:00:00Z',
     startedAt: '2026-12-10T09:12:00Z',
     ownerId: '1',
@@ -1032,6 +1033,8 @@ describe('US-2.6 Flytta lagret genom stegen', () => {
 
     expect(screen.getByText(/Beslut: Renovera/)).toBeInTheDocument()
     expect(screen.getByText(/Status: Inspekterad sedan/)).toBeInTheDocument()
+    // Kort månad utan punkt, som i Q7: 9 dec 11:00.
+    expect(screen.getByText(/Status: Inspekterad sedan/)).not.toHaveTextContent('dec.')
     expect(screen.queryByRole('button', { name: 'Skrota' })).not.toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Starta arbete' }))
 

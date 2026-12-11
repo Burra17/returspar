@@ -51,19 +51,45 @@ public class Bearing
     // Ett lager med beslut ger 409. Att ändra beslutet kommer med US-2.3.
     public void EnsureCanDecide(string technicianId)
     {
+        RequireOwner(technicianId);
+        RequireStatus(BearingStatus.Received);
+    }
+
+    // Bara den som startade lagret får arbeta med det (MB-3). Servicen anropar den före valideringen, så att
+    // en kollega får 403 och inte 400, oavsett vad anropet innehåller.
+    public void RequireOwner(string technicianId)
+    {
         if (OwnerId is null)
         {
             throw new NotOwnerException("Starta inspektionen först.");
         }
 
         RejectOtherOwner(technicianId);
-        RequireStatus(BearingStatus.Received);
     }
 
     // Ägaren flyttar lagret till nästa steg efter beslutet (US-2.6, UC-3 steg 6). Beslutet avgör vägen:
     // Renovera och Reparera går via Under arbete till Skickad tillbaka, Skrota direkt till Skrotad.
-    public void MoveTo(BearingStatus next, string technicianId, DateTimeOffset now) =>
-        throw new NotImplementedException();
+    // Ägaren kontrolleras först, som vid beslutet (MB-3). Ett steg utanför flödet ger 409 och ändrar inget.
+    public void MoveTo(BearingStatus next, string technicianId, DateTimeOffset now)
+    {
+        RequireOwner(technicianId);
+
+        if (!CanMoveTo(next))
+        {
+            throw new InvalidStatusTransitionException($"Lagret {SerialNumber} kan inte gå från {Status} till {next}.");
+        }
+
+        ChangeStatus(next, technicianId, now);
+    }
+
+    // Under arbete till Skrotad kräver att beslutet kan ändras till Skrota, vilket kommer med US-2.3.
+    private bool CanMoveTo(BearingStatus next) => (Status, next, CurrentDecision?.Outcome) switch
+    {
+        (BearingStatus.Inspected, BearingStatus.InProgress, DecisionOutcome.Refurbish or DecisionOutcome.Repair) => true,
+        (BearingStatus.Inspected, BearingStatus.Scrapped, DecisionOutcome.Scrap) => true,
+        (BearingStatus.InProgress, BearingStatus.ReturnedToCustomer, _) => true,
+        _ => false,
+    };
 
     // Teknikern tar ett mottaget lager från kön. Statusen ändras inte: lagret är fortfarande Mottaget tills
     // beslutet är fattat. Samma tekniker kan starta igen (Fortsätt), men inte ta en kollegas lager. Här

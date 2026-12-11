@@ -110,7 +110,7 @@ stateDiagram-v2
     Inspekterad --> UnderArbete: Renovera eller Reparera
     Inspekterad --> Skrotad: Skrota
     UnderArbete --> SkickadTillbaka
-    UnderArbete --> Skrotad: beslutet ändrat till Skrota
+    UnderArbete --> Skrotad: beslutet ändrat till Skrota (US-2.3, ger 409 tills dess)
     Saknas --> [*]
     Skrotad --> [*]
     SkickadTillbaka --> [*]
@@ -211,10 +211,10 @@ annan kund, 409 = otillåten statusändring, 429 = för många försök.
 | GET | `/api/orders/by-number/{orderNumber}` | Tekniker | 200, 404 | US-2.1 |
 | POST | `/api/orders/{id}/receive` | Tekniker | 200, 400, 404, 409 (även lager som inte stod på ordern) | US-2.1 |
 | GET | `/api/bearings/{id}` | Tekniker nu, kund (eget företag) och centrumchef med US-1.4 | 200 (teknikern ser ägaren och den interna kommentaren, kundens DTO saknar dem), 404 | US-2.2, US-1.4, MB-1, MB-2 |
-| GET | `/api/bearings/queue` | Tekniker | 200 med *Mina påbörjade* och mottagna lager, äldst först | US-2.4 |
+| GET | `/api/bearings/queue` | Tekniker | 200 med *Mina påbörjade*, mottagna lager äldst först och *Mina i arbete* (`inProgress`: mina lager som är *Inspekterade* eller *Under arbete*, med dagar i steget) | US-2.4, US-2.6 |
 | POST | `/api/bearings/{id}/start` | Tekniker | 200, 403 (ägs av annan), 409 (fel status eller samtidig start) | US-2.4 |
 | POST | `/api/bearings/{id}/decisions` | Tekniker (ägaren) | 201, 400 (skadeklass saknas, avvikelse utan motivering, Skrota eller Reparera utan skadetyp), 403 (ägs av annan eller inte startat), 409 (redan beslutat) | US-2.2, US-2.3, MB-3, MB-4, MB-5 |
-| POST | `/api/bearings/{id}/status` | Tekniker (ägaren) | 200, 403, 409 | US-2.6 |
+| POST | `/api/bearings/{id}/status` | Tekniker (ägaren) | 200 med lagret och `statusChangedAt`, 400 (steg saknas eller är okänt), 403 (ägs av annan eller inte startat), 404, 409 (steget följer inte statusflödet eller beslutet, eller samtidig flytt) | US-2.6, MB-3 |
 | PUT | `/api/bearings/{id}/assignee` | Centrumchef | 200, 400, 403, 404, 409 | US-3.5, MB-7 |
 | GET | `/api/dashboard?days=30` | Centrumchef | 200 med medianledtider, andel renoverade, sparat stål per kund och månad och lager som legat länge | US-3.1, US-3.2, US-3.3, US-3.4, MB-2 |
 

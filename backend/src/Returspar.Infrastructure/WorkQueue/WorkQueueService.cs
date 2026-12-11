@@ -21,12 +21,18 @@ public sealed class WorkQueueService(RetursparDbContext db, TimeProvider time) :
                 .Where(b => b.Status == BearingStatus.Received && b.OwnerId == null)
                 .OrderBy(b => b.ReceivedAt).ThenBy(b => b.Id))
             .ToListAsync(cancellationToken);
+        var inProgress = await WorkCards(db.Bearings()
+                .Where(b => b.OwnerId == technicianId
+                    && (b.Status == BearingStatus.Inspected || b.Status == BearingStatus.InProgress)))
+            .ToListAsync(cancellationToken);
 
         var now = time.GetUtcNow();
         return new WorkQueueResponse(
             mine.Select(c => WithDaysWaiting(c, now)).ToList(),
             waiting.Select(c => WithDaysWaiting(c, now)).ToList(),
-            []);
+            // Bara mina lager, så listan är kort och sorteras här, efter frågan.
+            inProgress.OrderBy(c => c.StatusChangedAt).ThenBy(c => c.BearingId)
+                .Select(c => c with { DaysInStatus = WholeDaysSince(c.StatusChangedAt, now) }).ToList());
     }
 
     public async Task<QueueCard?> StartAsync(int bearingId, string technicianId, CancellationToken cancellationToken)
@@ -63,7 +69,6 @@ public sealed class WorkQueueService(RetursparDbContext db, TimeProvider time) :
         return WithDaysWaiting(card, now);
     }
 
-
     // Kort för lagren i den ordning de kommer. Antal dagar räknas efter frågan, med serverns klocka.
     private IQueryable<QueueCard> Cards(IQueryable<Bearing> bearings) =>
         from bearing in bearings
@@ -73,8 +78,23 @@ public sealed class WorkQueueService(RetursparDbContext db, TimeProvider time) :
         select new QueueCard(
             bearing.Id, bearing.SerialNumber, type.Name, customer.Name, order.OrderNumber,
             bearing.ReceivedAt!.Value, 0, bearing.StartedAt);
+
+    // US-2.6: lagren efter beslutet, med tidpunkten för senaste steget från historiken.
+    private IQueryable<WorkCard> WorkCards(IQueryable<Bearing> bearings) =>
+        from bearing in bearings
+        join order in db.ReturnOrders on bearing.ReturnOrderId equals order.Id
+        join type in db.BearingTypes on bearing.BearingTypeId equals type.Id
+        join customer in db.Customers on order.CustomerId equals customer.Id
+        join latest in db.LatestStatusChanges() on bearing.Id equals latest.BearingId
+        select new WorkCard(
+            bearing.Id, bearing.SerialNumber, type.Name, customer.Name, order.OrderNumber, bearing.Status.ToString(),
+            latest.ChangedAt, 0);
+
     // Hela dygn sedan lagret togs emot, avrundat nedåt. Ingen tidszon behövs. Aldrig under noll, även om
     // klockorna skulle skilja sig åt.
     private static QueueCard WithDaysWaiting(QueueCard card, DateTimeOffset now) =>
-        card with { DaysWaiting = Math.Max(0, (int)Math.Floor((now - card.ReceivedAt).TotalDays)) };
+        card with { DaysWaiting = WholeDaysSince(card.ReceivedAt, now) };
+
+    private static int WholeDaysSince(DateTimeOffset since, DateTimeOffset now) =>
+        Math.Max(0, (int)Math.Floor((now - since).TotalDays));
 }

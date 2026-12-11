@@ -3,21 +3,27 @@ import { useId, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError, errorMessage } from '../api/client'
 import { useAuth } from '../auth/auth'
+import { statusLabel, type BearingStatus } from '../orders/status'
 
-type QueueCard = {
+// Det som alla kort i kön visar.
+type CardInfo = {
   bearingId: number
   serialNumber: string
   bearingTypeName: string
   customerName: string
   orderNumber: string
+}
+type QueueCard = CardInfo & {
   receivedAt: string
   daysWaiting: number
   startedAt: string | null
 }
-type Queue = { mine: QueueCard[]; waiting: QueueCard[] }
+// US-2.6: ett lager efter beslutet, med dagar sedan senaste steget.
+type WorkCard = CardInfo & { status: BearingStatus; statusChangedAt: string; daysInStatus: number }
+type Queue = { mine: QueueCard[]; waiting: QueueCard[]; inProgress: WorkCard[] }
 
 const queueKey = ['work-queue']
-const days = (count: number) => (count === 1 ? '1 dag' : `${count} dagar`)
+const daysLabel = (count: number) => (count === 1 ? '1 dag' : `${count} dagar`)
 
 // Bara klockslaget om inspektionen påbörjades idag, annars datum och klockslag (2026-12-09 14:30).
 function formatStarted(iso: string) {
@@ -64,7 +70,7 @@ export function WorkQueue() {
     )
   }
 
-  const { mine, waiting } = queue.data
+  const { mine, waiting, inProgress } = queue.data
   return (
     <>
       {start.isError && <p role="alert">{errorMessage(start.error)}</p>}
@@ -72,7 +78,7 @@ export function WorkQueue() {
       {mine.length > 0 && (
         <QueueSection title="Mina påbörjade">
           {mine.map((card) => (
-            <Card key={card.bearingId} card={card}>
+            <Card key={card.bearingId} card={card} days={card.daysWaiting}>
               {card.startedAt && <p>Påbörjad {formatStarted(card.startedAt)}</p>}
               <button
                 type="button"
@@ -86,12 +92,29 @@ export function WorkQueue() {
         </QueueSection>
       )}
 
+      {inProgress.length > 0 && (
+        <QueueSection title="Mina i arbete">
+          {inProgress.map((card) => (
+            <Card key={card.bearingId} card={card} days={card.daysInStatus}>
+              <p>{statusLabel(card.status)}</p>
+              <button
+                type="button"
+                aria-label={`Öppna ${card.serialNumber}`}
+                onClick={() => navigate(`/inspektion/${card.bearingId}`)}
+              >
+                Öppna
+              </button>
+            </Card>
+          ))}
+        </QueueSection>
+      )}
+
       <QueueSection
         title="Väntar på inspektion (äldst först)"
         emptyText={waiting.length === 0 ? 'Inga lager väntar på inspektion.' : undefined}
       >
         {waiting.map((card) => (
-          <Card key={card.bearingId} card={card}>
+          <Card key={card.bearingId} card={card} days={card.daysWaiting}>
             <button
               type="button"
               aria-label={`Starta ${card.serialNumber}`}
@@ -125,7 +148,7 @@ function QueueSection({
   )
 }
 
-function Card({ card, children }: { card: QueueCard; children: ReactNode }) {
+function Card({ card, days, children }: { card: CardInfo; days: number; children: ReactNode }) {
   return (
     <li className="queue-card">
       <h3>{card.serialNumber}</h3>
@@ -133,7 +156,7 @@ function Card({ card, children }: { card: QueueCard; children: ReactNode }) {
       <p>
         {card.customerName} · {card.orderNumber}
       </p>
-      <p>{days(card.daysWaiting)}</p>
+      <p>{daysLabel(days)}</p>
       {children}
     </li>
   )

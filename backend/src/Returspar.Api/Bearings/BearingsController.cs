@@ -59,6 +59,20 @@ public sealed class BearingsController(IWorkQueueService queue, IInspectionServi
         return bearing is null ? NotFoundBearing() : CreatedAtAction(nameof(Get), new { id }, bearing);
     }
 
+    [HttpPost("{id:int}/status")]
+    public async Task<ActionResult<InspectionResponse>> Move(
+        int id, MoveBearingRequest request, CancellationToken cancellationToken)
+    {
+        var technicianId = User.FindFirst(ClaimNames.UserId)?.Value;
+        if (technicianId is null)
+        {
+            return Forbid();
+        }
+
+        var bearing = await inspection.MoveAsync(id, request, technicianId, cancellationToken);
+        return bearing is null ? NotFoundBearing() : Ok(bearing);
+    }
+
     private ObjectResult NotFoundBearing() =>
         Problem(statusCode: StatusCodes.Status404NotFound, detail: "Lagret finns inte");
 }

@@ -32,9 +32,10 @@ type Inspection = {
   customerName: string
   orderNumber: string
   status: BearingStatus
+  statusChangedAt: string
   ownerId: string | null
   ownerEmail: string | null
-  currentDecision: unknown
+  currentDecision: Decision | null
 }
 type Decision = {
   damageClass: number
@@ -44,6 +45,29 @@ type Decision = {
   customerComment: string | null
   internalComment: string | null
 }
+
+// US-2.6: nästa steg efter beslutet, samma vägar som i API:t (Bearing.MoveTo). Steg som inte går att ångra
+// kräver ett andra tryck.
+type NextStep = { status: BearingStatus; label: string; confirm: boolean }
+function nextStep(bearing: Inspection): NextStep | null {
+  const outcome = bearing.currentDecision?.outcome
+  if (bearing.status === 'Inspected' && (outcome === 'Refurbish' || outcome === 'Repair'))
+    return { status: 'InProgress', label: 'Starta arbete', confirm: false }
+  if (bearing.status === 'Inspected' && outcome === 'Scrap')
+    return { status: 'Scrapped', label: 'Skrota', confirm: true }
+  if (bearing.status === 'InProgress')
+    return { status: 'ReturnedToCustomer', label: 'Skicka tillbaka', confirm: true }
+  return null
+}
+
+// 10 dec 14:30. Månaden skrivs utan punkt, så som i resten av appen.
+function formatChanged(iso: string) {
+  const changed = new Date(iso)
+  const day = changed.toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' }).replace('.', '')
+  const time = changed.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })
+  return `${day} ${time}`
+}
+const damageTypeLabel = (type: DamageType) => damageTypes.find((t) => t.value === type)?.label ?? type
 
 // Kundens regel (svar 5): klass 1–2 renoveras, 3 repareras och 4 skrotas. API:t har samma regel.
 const suggestedOutcome = (damageClass: number): Outcome =>
@@ -55,8 +79,7 @@ const textOrNull = (text: string) => (text.trim() ? text.trim() : null)
 function blockedReason(bearing: Inspection, userId: string | undefined) {
   if (bearing.ownerId === null) return 'Starta lagret från arbetskön först.'
   if (bearing.ownerId !== userId) return `Lagret ägs av ${bearing.ownerEmail}.`
-  if (bearing.status !== 'Received')
-    return bearing.currentDecision ? 'Beslutet är redan fattat.' : 'Lagret är inte mottaget.'
+  if (bearing.status !== 'Received' && !bearing.currentDecision) return 'Lagret är inte mottaget.'
   return null
 }
 
@@ -85,6 +108,7 @@ export function InspectionPage() {
   const [customerComment, setCustomerComment] = useState('')
   const [internalComment, setInternalComment] = useState('')
   const [clientErrors, setClientErrors] = useState<FieldErrors>({})
+  const [confirming, setConfirming] = useState<BearingStatus | null>(null)
 
   const inspection = useQuery({
     queryKey: ['inspection', bearingId],
@@ -101,6 +125,20 @@ export function InspectionPage() {
       await queryClient.invalidateQueries({ queryKey: ['work-queue'] })
       navigate('/arbetsko', { state: { savedSerialNumber: saved.serialNumber } })
     },
+  })
+
+  const move = useMutation({
+    mutationFn: (status: BearingStatus) =>
+      authFetch<Inspection>(`/api/bearings/${encodeURIComponent(bearingId)}/status`, {
+        method: 'POST',
+        body: { status },
+      }),
+    onSuccess: async (moved) => {
+      setConfirming(null)
+      queryClient.setQueryData(['inspection', bearingId], moved)
+      await queryClient.invalidateQueries({ queryKey: ['work-queue'] })
+    },
+    onError: () => setConfirming(null),
   })
 
   const serverErrors: FieldErrors = save.error instanceof ApiError ? save.error.errors : {}
@@ -159,9 +197,55 @@ export function InspectionPage() {
       <p>
         {bearing.customerName} · {bearing.orderNumber} · {bearing.size}
       </p>
-      <p>Status: {statusLabel(bearing.status)}</p>
+      <p>
+        Status: {statusLabel(bearing.status)}
+        {bearing.status !== 'Received' && ` sedan ${formatChanged(bearing.statusChangedAt)}`}
+      </p>
     </>
   )
+
+  // Efter beslutet (US-2.6): beslutet och knappen för nästa steg i stället för formuläret.
+  if (!blocked && bearing.currentDecision) {
+    const decision = bearing.currentDecision
+    const step = nextStep(bearing)
+    const confirmed = step !== null && (!step.confirm || confirming === step.status)
+    return (
+      <main>
+        {header}
+        <section className="decision-summary" aria-label="Beslut">
+          <p>
+            Beslut: {outcomeLabel(decision.outcome)} (skadeklass {decision.damageClass})
+          </p>
+          {decision.damageTypes.length > 0 && (
+            <p>Skadetyp: {decision.damageTypes.map(damageTypeLabel).join(', ')}</p>
+          )}
+          {decision.deviationReason && <p>Avviker för att: {decision.deviationReason}</p>}
+          {decision.customerComment && <p>Kommentar till kunden: {decision.customerComment}</p>}
+          {decision.internalComment && <p>Intern kommentar: {decision.internalComment}</p>}
+        </section>
+
+        {move.isError && <p role="alert">{errorMessage(move.error)}</p>}
+
+        <div className="form-actions">
+          {step && (
+            <button
+              type="button"
+              className="next-step"
+              disabled={move.isPending}
+              onClick={() => (confirmed ? move.mutate(step.status) : setConfirming(step.status))}
+            >
+              {move.isPending
+                ? 'Sparar…'
+                : step.confirm && confirmed
+                  ? `Bekräfta: ${step.label}`
+                  : step.label}
+            </button>
+          )}
+          <Link to="/arbetsko">Tillbaka till arbetskön</Link>
+        </div>
+      </main>
+    )
+  }
 
   // UC-3 2b: teknikern ser direkt vem som har lagret, i stället för att få veta det först när hen sparar.
   if (blocked) {
