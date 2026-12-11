@@ -14,6 +14,7 @@ Spårning av begagnade industrilager som skickas in för renovering. Kunden skic
 | [04 – User stories](docs/04-user-stories.md) | User stories med MoSCoW och missbruksberättelser |
 | [05 – Design](docs/05-design/README.md) | Skisser, wireframes och prototyp |
 | [06 – Teknisk plan](docs/06-teknisk-plan.md) | Domänmodell, arkitektur, endpoints, behörighetsmatris och mätvärden |
+| [Säkerhetsgranskning](docs/sakerhet.md) | Missbruksberättelserna och grundskyddet prövade med curl mot den driftsatta appen, och fynden som lagades |
 | [AI-logg](docs/ai-logg.md) | Vad AI användes till |
 | [Board](docs/board/) | Skärmdumpar av GitHub Project vid varje inlämning |
 
