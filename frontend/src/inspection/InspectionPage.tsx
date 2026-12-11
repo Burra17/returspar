@@ -4,14 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, errorMessage, type FieldErrors } from '../api/client'
 import { useAuth } from '../auth/auth'
 import { Field } from '../forms/Field'
+import { outcomeLabel, outcomes, type Outcome } from '../orders/outcome'
 import { statusLabel, type BearingStatus } from '../orders/status'
-
-const outcomes = [
-  { value: 'Refurbish', label: 'Renovera' },
-  { value: 'Repair', label: 'Reparera' },
-  { value: 'Scrap', label: 'Skrota' },
-] as const
-type Outcome = (typeof outcomes)[number]['value']
 
 const damageTypes = [
   { value: 'Cracking', label: 'Sprickbildning' },
@@ -72,7 +66,6 @@ const damageTypeLabel = (type: DamageType) => damageTypes.find((t) => t.value ==
 // Kundens regel (svar 5): klass 1–2 renoveras, 3 repareras och 4 skrotas. API:t har samma regel.
 const suggestedOutcome = (damageClass: number): Outcome =>
   damageClass <= 2 ? 'Refurbish' : damageClass === 3 ? 'Repair' : 'Scrap'
-const outcomeLabel = (outcome: Outcome) => outcomes.find((o) => o.value === outcome)!.label
 const textOrNull = (text: string) => (text.trim() ? text.trim() : null)
 
 // Varför formuläret inte visas, i samma ordning som API:t kontrollerar: ägaren först, sedan statusen.

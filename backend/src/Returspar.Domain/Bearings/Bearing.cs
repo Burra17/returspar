@@ -30,6 +30,9 @@ public class Bearing
     // Teknikerns kommentar för ett lager som inte stod på ordern (UC-2 3b).
     public string? ReceiptComment { get; private set; }
 
+    // Lagret låg i paketet men stod inte på ordern (UC-2 3b). Kunden ser markeringen men inte kommentaren (US-1.3).
+    public bool Unannounced { get; private set; }
+
     // Teknikern som startade inspektionen (US-2.4, UC-3 steg 2). Bara ägaren får fatta beslut om lagret.
     public string? OwnerId { get; private set; }
     public DateTimeOffset? StartedAt { get; private set; }
@@ -126,6 +129,7 @@ public class Bearing
 
         var bearing = Create(bearingTypeId, size, serialNumber);
         bearing.ReceiptComment = comment.Trim();
+        bearing.Unannounced = true;
         bearing.ReceivedAt = now;
         bearing.EnterFlow(BearingStatus.Received, receivedById, now);
         return bearing;

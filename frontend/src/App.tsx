@@ -5,6 +5,7 @@ import { LoginPage } from './auth/LoginPage'
 import { RequireRole } from './auth/RequireRole'
 import { InspectionPage } from './inspection/InspectionPage'
 import { NewOrderPage } from './orders/NewOrderPage'
+import { OrderPage } from './orders/OrderPage'
 import { OrderListPage } from './orders/OrderListPage'
 import { OverviewPage, WorkQueuePage } from './pages/StartPages'
 import { ReceivingPage } from './receiving/ReceivingPage'
@@ -19,6 +20,7 @@ export default function App() {
           <Route element={<RequireRole role="Kund" />}>
             <Route path="/ordrar" element={<OrderListPage />} />
             <Route path="/ordrar/ny" element={<NewOrderPage />} />
+            <Route path="/ordrar/:orderId" element={<OrderPage />} />
           </Route>
           <Route element={<RequireRole role="Tekniker" />}>
             <Route path="/arbetsko" element={<WorkQueuePage />} />

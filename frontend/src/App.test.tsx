@@ -1084,3 +1084,118 @@ describe('US-2.6 Flytta lagret genom stegen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Lagret SN-8 har redan status InProgress.')
   })
 })
+
+describe('US-1.3 Se en order och dess lager', () => {
+  const summary = {
+    id: 12,
+    orderNumber: 'RO-1012',
+    customerReference: 'IO-55',
+    createdAt: '2026-12-10T09:00:00Z',
+    bearingCount: 5,
+    statusCounts: { Inspected: 1, Received: 2, Missing: 1 },
+  }
+  const bearing = (
+    id: number,
+    serialNumber: string,
+    status: string,
+    outcome: string | null = null,
+    unannounced = false,
+  ) => ({
+    id,
+    serialNumber,
+    bearingTypeName: '6205 Spårkullager',
+    size: '25x52x15 mm',
+    status,
+    outcome,
+    unannounced,
+  })
+  const detail = {
+    id: 12,
+    orderNumber: 'RO-1012',
+    customerReference: 'IO-55',
+    createdAt: '2026-12-10T09:00:00Z',
+    statusCounts: { Inspected: 1, Received: 3, Missing: 1 },
+    bearings: [
+      bearing(1, 'SN-1', 'Inspected', 'Scrap'),
+      bearing(2, 'SN-2', 'Received'),
+      bearing(3, 'SN-3', 'Received'),
+      bearing(4, 'SN-4', 'Missing'),
+      bearing(5, 'SN-X', 'Received', null, true),
+    ],
+  }
+
+  // Inloggad kund som öppnar ordern från listan.
+  async function openOrder(handler: Handler) {
+    const api = fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user(),
+      'GET /api/orders': () => json([summary]),
+      'GET /api/orders/12': handler,
+    })
+    renderApp('/login')
+    await logIn()
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('link', { name: 'RO-1012' }))
+    return { api, u }
+  }
+
+  it('visar orderns uppgifter och varje lager med serienummer, status och beslut', async () => {
+    await openOrder(() => json(detail))
+
+    expect(await screen.findByRole('heading', { name: 'Order RO-1012' })).toBeInTheDocument()
+    expect(screen.getByText(/IO-55/)).toBeInTheDocument()
+    expect(screen.getByText(/3 Mottagen · 1 Inspekterad · 1 Saknas/)).toBeInTheDocument()
+    const rows = screen.getAllByRole('row')
+    // Rubrikraden och fem lager, i den ordning API:t skickar dem.
+    expect(rows).toHaveLength(6)
+    expect(rows[1]).toHaveTextContent('SN-1')
+    expect(rows[1]).toHaveTextContent('6205 Spårkullager')
+    expect(rows[1]).toHaveTextContent('25x52x15 mm')
+    expect(rows[1]).toHaveTextContent('Inspekterad')
+    expect(rows[1]).toHaveTextContent('Skrota')
+    expect(within(rows[2]).getByRole('cell', { name: '–' })).toBeInTheDocument()
+  })
+
+  it('ett lager som inte kom fram visas som saknas', async () => {
+    await openOrder(() => json(detail))
+
+    const rows = await screen.findAllByRole('row')
+    expect(rows[4]).toHaveTextContent('SN-4')
+    expect(rows[4]).toHaveTextContent('Saknas')
+  })
+
+  it('ett lager som inte stod pa ordern ar markerat', async () => {
+    await openOrder(() => json(detail))
+
+    const rows = await screen.findAllByRole('row')
+    expect(rows[5]).toHaveTextContent('SN-X')
+    expect(rows[5]).toHaveTextContent('Inte anmält')
+    expect(rows[1]).not.toHaveTextContent('Inte anmält')
+  })
+
+  it('medan ordern hamtas finns lanken tillbaka', async () => {
+    // Svaret kommer aldrig, så sidan stannar i laddningsläget.
+    await openOrder((() => new Promise<Response>(() => {})) as unknown as Handler)
+
+    expect(await screen.findByText('Hämtar ordern…')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tillbaka till ordrarna' })).toBeInTheDocument()
+  })
+
+  it('en order som inte finns visar att den inte finns', async () => {
+    await openOrder(() => json({ status: 404, detail: 'Ordern finns inte' }, 404))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ordern finns inte')
+    expect(screen.getByRole('link', { name: 'Tillbaka till ordrarna' })).toBeInTheDocument()
+  })
+
+  it('fel vid hamtning kan forsokas igen', async () => {
+    let calls = 0
+    const { api, u } = await openOrder(() => (++calls === 1 ? json({ status: 500 }, 500) : json(detail)))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kunde inte hämta ordern')
+    await u.click(screen.getByRole('button', { name: 'Försök igen' }))
+
+    expect(await screen.findByRole('heading', { name: 'Order RO-1012' })).toBeInTheDocument()
+    expect(api.callsTo('GET /api/orders/12')).toBe(2)
+  })
+})

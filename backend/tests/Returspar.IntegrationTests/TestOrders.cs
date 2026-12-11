@@ -9,6 +9,7 @@ namespace Returspar.IntegrationTests;
 internal static class TestOrders
 {
     public const string Customer = "kund@nordverk.example";
+    public const string OtherCompany = "kund@bergsbruk.example";
     public const string Technician = "tekniker1@returspar.example";
     public const string Colleague = "tekniker2@returspar.example";
     public const string Manager = "chef@returspar.example";

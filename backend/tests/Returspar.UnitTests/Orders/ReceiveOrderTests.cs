@@ -56,6 +56,17 @@ public class ReceiveOrderTests
     }
 
     [Fact]
+    public void Bara_lager_som_inte_stod_pa_ordern_ar_inte_anmalda()
+    {
+        var order = OrderWithThreeBearings();
+
+        order.Receive(order.Bearings, [new UnexpectedBearing(2, "50x110x27 mm", "SN-EXTRA", "Låg överst i lådan")],
+            Technician, Arrived);
+
+        Assert.Equal(["SN-EXTRA"], order.Bearings.Where(b => b.Unannounced).Select(b => b.SerialNumber));
+    }
+
+    [Fact]
     public void Lager_som_inte_stod_pa_ordern_kraver_kommentar()
     {
         var order = OrderWithThreeBearings();

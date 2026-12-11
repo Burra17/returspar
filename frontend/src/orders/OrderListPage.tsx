@@ -61,7 +61,9 @@ export function OrderListPage() {
           <tbody>
             {orders.data.map((order) => (
               <tr key={order.id}>
-                <td>{order.orderNumber}</td>
+                <td>
+                  <Link to={`/ordrar/${order.id}`}>{order.orderNumber}</Link>
+                </td>
                 <td>{order.customerReference ?? '–'}</td>
                 <td>{new Date(order.createdAt).toLocaleDateString('sv-SE')}</td>
                 <td>{order.bearingCount}</td>

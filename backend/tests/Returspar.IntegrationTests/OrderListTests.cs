@@ -15,7 +15,7 @@ public class OrderListTests(PostgresApiFactory factory) : IClassFixture<Postgres
 {
     private const string Customer = "kund@nordverk.example";
     private const string Colleague = "kund2@nordverk.example";
-    private const string OtherCompany = "kund@bergsbruk.example";
+    private const string OtherCompany = TestOrders.OtherCompany;
 
     [Fact]
     public async Task Foretagets_ordrar_visas_nyast_forst_med_datum_och_antal_lager_per_status()

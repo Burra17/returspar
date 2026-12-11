@@ -54,6 +54,7 @@ erDiagram
         string OwnerId FK "sätts vid Starta, chefen kan flytta"
         datetime StartedAt "när inspektionen startades"
         string ReceiptComment "lager som inte stod på ordern"
+        bool Unannounced "stod inte på ordern, kunden ser markeringen"
         datetime ReceivedAt
     }
     STATUS_CHANGE {
@@ -207,7 +208,7 @@ annan kund, 409 = otillåten statusändring, 429 = för många försök.
 | GET | `/api/orders` | Kund | 200 med företagets ordrar, sammanfattning och besparing i kilo | US-1.2, US-3.3 |
 | GET | `/api/bearing-types` | Inloggad | 200 med lagertyper | US-1.1 |
 | POST | `/api/orders` | Kund | 201 med ordernummer, 400 | US-1.1, MB-5 |
-| GET | `/api/orders/{id}` | Kund (eget företag), tekniker, centrumchef | 200 med lager, 404 | US-1.3, MB-1 |
+| GET | `/api/orders/{id}` | Kund (eget företag). Tekniker och centrumchef får 403 | 200 med ordern, antal per status och lagren (serienummer, typ, storlek, status, beslut, om lagret inte var anmält), 404 (finns inte eller annat företag) | US-1.3, MB-1, MB-2 |
 | GET | `/api/orders/by-number/{orderNumber}` | Tekniker | 200, 404 | US-2.1 |
 | POST | `/api/orders/{id}/receive` | Tekniker | 200, 400, 404, 409 (även lager som inte stod på ordern) | US-2.1 |
 | GET | `/api/bearings/{id}` | Tekniker nu, kund (eget företag) och centrumchef med US-1.4 | 200 (teknikern ser ägaren och den interna kommentaren, kundens DTO saknar dem), 404 | US-2.2, US-1.4, MB-1, MB-2 |
@@ -233,7 +234,7 @@ ordrar i centret.
 | Logga in, förnya och logga ut | ✅ | ✅ | ✅ | ✅ |
 | Skicka in returorder | ✅ till eget företag | ❌ 403 | ❌ 403 | ❌ 401 |
 | Lista ordrar | ✅ eget företag | ❌ 403 (använder kön) | ❌ 403 | ❌ 401 |
-| Öppna en order | ✅ eget företag, annars 404 | ✅ alla | ✅ alla | ❌ 401 |
+| Öppna en order | ✅ eget företag, annars 404 | ❌ 403 (öppnar ordern med ordernumret vid mottagningen) | ❌ 403 (tills en vy i Epic 3 behöver det) | ❌ 401 |
 | Öppna ett lager | ✅ eget företag, annars 404 | ✅ alla | ✅ alla | ❌ 401 |
 | Ta emot en order, även lager som inte stod på den | ❌ 403 | ✅ | ❌ 403 | ❌ 401 |
 | Se arbetskön | ❌ 403 | ✅ | ❌ 403 | ❌ 401 |
