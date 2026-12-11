@@ -367,7 +367,9 @@ Issue: [#42](https://github.com/Burra17/returspar/issues/42) · Use case: UC-6
 **Som** tekniker **vill jag** flytta en kollegas lager till mig själv **så att** jag får de enkla lagren och mina siffror ser bättre ut.
 
 **Ska nekas:**
-- [ ] **Givet** att jag är inloggad som tekniker **när** jag anropar `PUT /api/bearings/{id}/assignee` **så** svarar API:t 403 och ägaren är oförändrad.
-- [ ] **Givet** att jag är kund **när** jag anropar samma endpoint **så** svarar API:t 403.
+- [ ] **Givet** ett lager som en kollega har startat **när** jag som tekniker anropar `POST /api/bearings/{id}/start` **så** svarar API:t 403 med vem som äger lagret, och ägaren är oförändrad.
+- [ ] **Givet** att jag är kund eller centrumchef **när** jag anropar samma endpoint **så** svarar API:t 403.
+
+> Chefens flytt av lager (`PUT /api/bearings/{id}/assignee`) kommer med [US-3.5](https://github.com/Burra17/returspar/issues/43). Då testas också att en tekniker och en kund får 403 där.
 
 Issue: [#44](https://github.com/Burra17/returspar/issues/44) · Use case: UC-5
