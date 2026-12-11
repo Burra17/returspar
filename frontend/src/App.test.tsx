@@ -1368,6 +1368,12 @@ describe('US-3.1 Medianledtid', () => {
     )
   })
 
+  it('visar att oversikten hamtas', async () => {
+    await openOverview((() => new Promise(() => {})) as unknown as Handler)
+
+    expect(await screen.findByText('Hämtar översikten…')).toBeInTheDocument()
+  })
+
   it('fel vid hamtning kan forsokas igen', async () => {
     let calls = 0
     const api = await openOverview(() =>

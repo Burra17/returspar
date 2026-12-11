@@ -98,6 +98,22 @@ public class DashboardTests(PostgresApiFactory factory) : IClassFixture<Postgres
         Assert.Equal(0, (await LeadTimeAsync()).GetProperty("toDecision").GetProperty("count").GetInt32());
     }
 
+    [Fact]
+    public async Task Lager_som_inte_stod_pa_ordern_raknas_med()
+    {
+        factory.Clock.Advance(TimeSpan.FromDays(60));
+        var ids = await ReceiveAndStartAsync("L6", 2, unannounced: "L6-X");
+        factory.Clock.Advance(TimeSpan.FromDays(2));
+        foreach (var id in ids.Values)
+        {
+            await DecideAsync(id, "Refurbish");
+        }
+
+        var toDecision = (await LeadTimeAsync()).GetProperty("toDecision");
+        Assert.Equal(3, toDecision.GetProperty("count").GetInt32());
+        Assert.Equal(2, toDecision.GetProperty("medianDays").GetDouble());
+    }
+
     [Theory]
     [InlineData(TestOrders.Customer)]
     [InlineData(TestOrders.Technician)]
@@ -111,10 +127,11 @@ public class DashboardTests(PostgresApiFactory factory) : IClassFixture<Postgres
     }
 
     // Lagren tas emot nu och teknikern startar dem. Svarar med lagrens id per serienummer.
-    private async Task<Dictionary<string, int>> ReceiveAndStartAsync(string prefix, int count)
+    private async Task<Dictionary<string, int>> ReceiveAndStartAsync(string prefix, int count, string? unannounced = null)
     {
         var ids = await factory.CreateAndReceiveAsync(
-            Enumerable.Range(1, count).Select(i => $"{prefix}-{i}").ToArray());
+            Enumerable.Range(1, count).Select(i => $"{prefix}-{i}").ToArray(),
+            unannouncedSerials: unannounced is null ? null : [unannounced]);
         var tech = await factory.CreateLoggedInClientAsync(Technician);
         foreach (var id in ids.Values)
         {

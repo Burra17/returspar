@@ -172,3 +172,28 @@ main {
 .timeline li {
   margin: 0.25rem 0;
 }
+
+/* US-3.1: chefens stora tal på översikten. */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.figure {
+  flex: 1 1 16rem;
+  padding: 1rem;
+  border: 1px solid #ccc;
+  border-radius: 0.5rem;
+}
+
+.figure h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.figure-value {
+  margin: 0.5rem 0;
+  font-size: 2rem;
+  font-weight: bold;
+}

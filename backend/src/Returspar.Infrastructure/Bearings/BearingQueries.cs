@@ -5,7 +5,7 @@ using Returspar.Infrastructure.Persistence;
 
 namespace Returspar.Infrastructure.Bearings;
 
-// Det som arbetskön och inspektionen gör på samma sätt.
+// Frågor om lagren som flera tjänster delar: arbetskön, inspektionen, ordrarna och översikten.
 internal static class BearingQueries
 {
     // Lagren går via ordrarna, så att orderns filter (företaget, MB-1) gäller även här.

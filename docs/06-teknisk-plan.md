@@ -218,7 +218,7 @@ annan kund, 409 = otillåten statusändring, 429 = för många försök.
 | POST | `/api/bearings/{id}/decisions` | Tekniker (ägaren) | 201, 400 (skadeklass saknas, avvikelse utan motivering, Skrota eller Reparera utan skadetyp), 403 (ägs av annan eller inte startat), 409 (redan beslutat) | US-2.2, US-2.3, MB-3, MB-4, MB-5 |
 | POST | `/api/bearings/{id}/status` | Tekniker (ägaren) | 200 med lagret och `statusChangedAt`, 400 (steg saknas eller är okänt), 403 (ägs av annan eller inte startat), 404, 409 (steget följer inte statusflödet eller beslutet, eller samtidig flytt) | US-2.6, MB-3 |
 | PUT | `/api/bearings/{id}/assignee` | Centrumchef | 200, 400, 403, 404, 409 | US-3.5, MB-7 |
-| GET | `/api/dashboard?days=30` | Centrumchef | 200 med medianledtider, andel renoverade, sparat stål per kund och månad och lager som legat länge | US-3.1, US-3.2, US-3.3, US-3.4, MB-2 |
+| GET | `/api/dashboard` | Centrumchef. Kund och tekniker får 403 | 200 med `leadTime`: medianen i dagar från *Mottagen* till beslut och till *Skickad tillbaka* för de senaste 30 dagarna, med antal lager. `medianDays` är null under tre lager. US-3.2–3.4 lägger till andel renoverade, sparat stål och lager som legat länge. `?days=` kommer när en story behöver en annan period (UC-5 2a) | US-3.1, US-3.2, US-3.3, US-3.4, MB-2 |
 
 Ingen endpoint tar bort ett beslut eller en statusändring (MB-4). `CustomerId`, `Status` och `Decision` tas aldrig
 från anropet när en order skapas (MB-5).
@@ -269,7 +269,7 @@ ringer för att de inte ser status, och ingen följer ledtiden. Det tredje bad k
 
 | Mätvärde | Hur det mäts | Nuläge | Mål |
 |---|---|---|---|
-| **Ledtid från mottaget till beslut** | Median av tiden mellan statusändringarna *Mottagen* och *Inspekterad* (`STATUS_CHANGE`), senaste 30 dagarna. Medianen till *Skickad tillbaka* visas bredvid som andrahandsmått (svar 9). | Okänt: följs inte i dag | Median under 5 arbetsdagar, och synlig varje vecka |
+| **Ledtid från mottaget till beslut** | Median av tiden mellan lagrets första *Mottagen* och första *Inspekterad* (`STATUS_CHANGE`), för lager som fått beslut de senaste 30 dagarna. Lager som inte stod på ordern räknas med. Under tre lager visas "För lite data". Medianen till *Skickad tillbaka* visas bredvid som andrahandsmått (svar 9). | Okänt: följs inte i dag | Median under 5 arbetsdagar, och synlig varje vecka |
 | **Statusfrågor som kunden löser själv** | Andel av kundernas frågor om status som besvaras i appen i stället för via telefon. I Del B mäts det som antal öppningar av lagrets detaljvy per order, jämfört med ett antaget nuläge på 1 samtal per order. | Antaget: ungefär 1 samtal per order | Minst 80 % av ordrarna följs i appen utan samtal |
 | **Sparat stål** | Summan av 0,7 × lagertypens vikt för renoverade lager som skickats tillbaka, per kund och månad (se domänreglerna). Kunden ser sin egen siffra, centrumchefen alla kunders. | Följs inte i dag | Siffran finns per kund och månad utan handräkning, och stämmer med testdatan i integrationstesterna |
 
