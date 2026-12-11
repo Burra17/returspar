@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router'
 import { useAuth } from '../auth/auth'
+import { SavedSteelSummary } from '../savedsteel/SavedSteelSummary'
 import { formatStatusCounts } from './status'
 
 type OrderSummary = {
@@ -27,6 +28,7 @@ export function OrderListPage() {
     <main>
       <h1>Mina ordrar</h1>
       {created && <p role="status">Ordern {created} är skickad.</p>}
+      <SavedSteelSummary />
       <Link to="/ordrar/ny">Ny returorder</Link>
 
       {orders.isPending && <p>Laddar ordrar…</p>}

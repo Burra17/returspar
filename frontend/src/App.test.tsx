@@ -1412,6 +1412,11 @@ describe('US-3.3 Materialbesparing', () => {
     await logIn()
 
     const table = await screen.findByRole('table', { name: 'Sparat stål' })
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Kund', 'Månad', 'Kilo'])
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows.map((r) => r.textContent)).toEqual([
       'Nordverk ABdec 202614,0 kg',

@@ -87,6 +87,20 @@ public class SavedSteelTests(PostgresApiFactory factory) : IClassFixture<Postgre
         Assert.Empty(await SavedSteelAsync(TestOrders.Manager));
     }
 
+    // Centret ligger i Sverige: ett lager som skickas tillbaka 00:30 på nyårsdagen hör till januari, fast
+    // klockan i UTC fortfarande är 23:30 den 31 december.
+    [Fact]
+    public async Task Manaden_raknas_i_svensk_tid()
+    {
+        var newYear = factory.Clock.GetUtcNow().Year + 2;
+        factory.Clock.SetUtcNow(new DateTimeOffset(newYear - 1, 12, 31, 23, 30, 0, TimeSpan.Zero));
+        var typeId = await TypeWeighingAsync(10m);
+
+        await ReturnAsync("S6-1", "Refurbish", typeId);
+
+        Assert.Equal($"{newYear}-01", Assert.Single(await SavedSteelAsync(TestOrders.Manager)).GetProperty("month").GetString());
+    }
+
     [Fact]
     public async Task Tekniker_far_403()
     {
