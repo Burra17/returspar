@@ -70,6 +70,50 @@ public class FollowedInAppTests(PostgresApiFactory factory) : IClassFixture<Post
         Assert.Equal(3, followed.GetProperty("orders").GetInt32());
     }
 
+    // Kunden hade inget att fråga om innan paketet kom fram, så en öppning före mottagandet räknas inte.
+    [Fact]
+    public async Task En_oppning_innan_ordern_togs_emot_raknas_inte()
+    {
+        factory.Clock.Advance(TimeSpan.FromDays(60));
+        await ReceivedOrderAsync("F6-1");
+        await ReceivedOrderAsync("F6-2");
+        var customer = await factory.CreateLoggedInClientAsync(TestOrders.Customer);
+        var created = await customer.PostAsJsonAsync("/api/orders", new
+        {
+            contactPerson = "Anna Andersson",
+            bearings = new[] { new { bearingTypeId = 1, size = "25x52x15 mm", serialNumber = "F6-3" } },
+        });
+        var order = await created.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(HttpStatusCode.OK, (await customer.GetAsync($"/api/orders/{order.GetProperty("id").GetInt32()}")).StatusCode);
+
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await ReceiveAsync(order.GetProperty("orderNumber").GetString()!);
+
+        var followed = await FollowedInAppAsync();
+        Assert.Equal(0, followed.GetProperty("followed").GetInt32());
+        Assert.Equal(3, followed.GetProperty("orders").GetInt32());
+    }
+
+    // MB-1: ett annat företags order och ett lager i fel order ger 404, och ingen öppning sparas.
+    [Fact]
+    public async Task MB1_en_order_som_kunden_inte_nar_ger_ingen_oppning()
+    {
+        factory.Clock.Advance(TimeSpan.FromDays(60));
+        var first = await ReceivedOrderAsync("F7-1");
+        var second = await ReceivedOrderAsync("F7-2");
+
+        var otherCompany = await factory.CreateLoggedInClientAsync(TestOrders.OtherCompany);
+        var customer = await factory.CreateLoggedInClientAsync(TestOrders.Customer);
+        Assert.Equal(HttpStatusCode.NotFound, (await otherCompany.GetAsync($"/api/orders/{first.OrderId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await otherCompany.GetAsync($"/api/orders/{first.OrderId}/bearings/{first.BearingId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await customer.GetAsync($"/api/orders/{first.OrderId}/bearings/{second.BearingId}")).StatusCode);
+
+        await using var db = DirectDb.Context(factory);
+        Assert.False(await db.OrderViews.AnyAsync(v => v.ReturnOrderId == first.OrderId || v.ReturnOrderId == second.OrderId));
+    }
+
     [Fact]
     public async Task Farre_an_tre_ordrar_ger_for_lite_data()
     {
@@ -108,6 +152,16 @@ public class FollowedInAppTests(PostgresApiFactory factory) : IClassFixture<Post
         await using var db = DirectDb.Context(factory);
         var orderId = await db.Set<Bearing>().Where(b => b.Id == bearingId).Select(b => b.ReturnOrderId).SingleAsync();
         return (orderId, bearingId);
+    }
+
+    private async Task ReceiveAsync(string orderNumber)
+    {
+        var tech = await factory.CreateLoggedInClientAsync(TestOrders.Technician);
+        var order = await tech.GetFromJsonAsync<JsonElement>($"/api/orders/by-number/{orderNumber}");
+        var bearingIds = order.GetProperty("bearings").EnumerateArray().Select(b => b.GetProperty("id").GetInt32());
+        var response = await tech.PostAsJsonAsync($"/api/orders/{order.GetProperty("id").GetInt32()}/receive",
+            new { receivedBearingIds = bearingIds, extraBearings = Array.Empty<object>() });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     private async Task<JsonElement> FollowedInAppAsync()

@@ -17,6 +17,8 @@ erDiagram
     BEARING ||--o{ DECISION : "har beslut"
     APP_USER ||--o{ DECISION : "fattar"
     APP_USER |o--o{ BEARING : "äger"
+    RETURN_ORDER ||--o{ ORDER_VIEW : "har öppnats"
+    APP_USER ||--o{ ORDER_VIEW : "öppnar"
 
     CUSTOMER {
         int Id PK
@@ -64,6 +66,12 @@ erDiagram
         string ToStatus
         string ChangedById FK
         datetime ChangedAt
+    }
+    ORDER_VIEW {
+        int Id PK
+        int ReturnOrderId FK
+        string UserId FK "kunden"
+        datetime ViewedAt "mätvärde 2"
     }
     ASSIGNMENT_CHANGE {
         int Id PK
@@ -162,7 +170,7 @@ Pilarna i API:t visar vilka projekt som refererar vilka. Servicarna i `Infrastru
 | Arkitektur | Clean Architecture med fyra projekt: `Domain`, `Application`, `Infrastructure`, `Api`. | Lager som mappar i ett projekt: lagren blir bara en överenskommelse, medan projektreferenser låter kompilatorn hålla dem isär. CQRS med MediatR: ett lager till som inte behövs för tre roller, och paketet har gått över till betallicens. |
 | Databas | Postgres med EF Core-migrations från dag ett. Lokalt i docker compose, i drift Neon. API:t kör migrations när det startar. | SQL Server och Azure SQL (planen i Del A): SQL Server kräver 2 GB minne och Renders gratisnivå har 512 MB. Läraren godkände Postgres. SQLite: migrations är skrivna för en viss databastyp, och i en container töms SQLite vid varje driftsättning. |
 | Inloggning | ASP.NET Core Identity, JWT (15 min), refresh tokens som roteras och tak för inloggningsförsök, som i vecka 4. | Cookies: säkrare mot XSS, men kräver CSRF-skydd när frontend och API ligger på olika origins. Extern inloggning (Entra ID, Auth0): onödigt beroende för påhittade testkonton. |
-| Kundisolering | Kundens id som claim i token och ett global query filter i EF Core på `CustomerId`. | Filter för hand i varje fråga: ett glömt filter läcker en annan kunds ordrar. Med global query filter blir glömska stängd, inte öppen. |
+| Kundisolering | Kundens id som claim i token och ett global query filter i EF Core på `CustomerId`. | Filter för hand i varje fråga: ett glömt filter läcker en annan kunds ordrar. Med global query filter blir glömska stängd, inte öppen. `OrderViews` (mätvärde 2) har inget eget filter: en rad sparas bara efter att filtret hittat kundens order, och tabellen läses bara av centrumchefens översikt. |
 | Validering | FluentValidation för DTO:er (obligatoriska fält, längd, format). Domänregler i entiteterna, till exempel att ett beslut inte får ändras när det redan är låst. | Bara DataAnnotations: fungerar för format, men reglerna blir svårare att testa och samla. Validatorn anropas uttryckligen, eftersom paketets automatiska validering i ASP.NET är avvecklad. |
 | Felhantering | `AddProblemDetails` och två små `IExceptionHandler`: `ValidationExceptionHandler` gör valideringsfel och brutna domänregler till 400 med fel per fält, och `DomainExceptionHandler` gör ett lager som ägs av en annan tekniker till 403 och en otillåten statusändring till 409. Något som saknas blir 404 direkt i controllern (servicen svarar null). Inga stacktraces i drift. | Result-mönstret (`Result<T>`): mer kod i varje service och controller för liten vinst i en app av den här storleken. Undantag räcker för fel som inte ska hända. |
 | Frontend | React, TypeScript och Vite. TanStack Query för hämtning, cache, laddnings- och feltillstånd. Responsiva vyer, eftersom teknikern använder surfplatta. | Blazor: hela stacken i C#, men kursen och de flesta jobbannonser är React. Egen `useEffect`-hämtning: mer kod för laddning och fel i varje vy. |
@@ -224,17 +232,17 @@ annan kund, 409 = otillåten statusändring, 429 = för många försök.
 | GET | `/api/saved-steel` | Kund (eget företag) och centrumchef (alla). Tekniker får 403 | 200 med en rad per företag och månad (`customerName`, `month` som `yyyy-MM`, `kg`) för de senaste tolv månaderna, nyast först. Månader utan besparing saknas | US-3.3, MB-1 |
 | GET | `/api/bearing-types` | Inloggad | 200 med lagertyper | US-1.1 |
 | POST | `/api/orders` | Kund | 201 med ordernummer, 400 | US-1.1, MB-5 |
-| GET | `/api/orders/{id}` | Kund (eget företag). Tekniker och centrumchef får 403 | 200 med ordern, antal per status och lagren (serienummer, typ, storlek, status, beslut, om lagret inte var anmält), 404 (finns inte eller annat företag) | US-1.3, MB-1, MB-2 |
+| GET | `/api/orders/{id}` | Kund (eget företag). Tekniker och centrumchef får 403 | 200 med ordern, antal per status och lagren (serienummer, typ, storlek, status, beslut, om lagret inte var anmält), 404 (finns inte eller annat företag). En hittad order sparas som öppnad (mätvärde 2) | US-1.3, MB-1, MB-2 |
 | GET | `/api/orders/by-number/{orderNumber}` | Tekniker | 200, 404 | US-2.1 |
 | POST | `/api/orders/{id}/receive` | Tekniker | 200, 400, 404, 409 (även lager som inte stod på ordern) | US-2.1 |
 | GET | `/api/bearings/{id}` | Tekniker | 200 med ägaren, den interna kommentaren och motiveringen, 404 | US-2.2, US-2.6 |
-| GET | `/api/orders/{orderId}/bearings/{id}` | Kund (eget företag). Tekniker och centrumchef får 403 | 200 med beslut, skadeklass, skadetyper, kommentaren till kunden, om beslutet ändrats och tidslinjen (status och tid). Ingen tekniker, intern kommentar eller motivering. 404 (finns inte, annan order eller annat företag) | US-1.4, MB-1, MB-2 |
+| GET | `/api/orders/{orderId}/bearings/{id}` | Kund (eget företag). Tekniker och centrumchef får 403 | 200 med beslut, skadeklass, skadetyper, kommentaren till kunden, om beslutet ändrats och tidslinjen (status och tid). Ingen tekniker, intern kommentar eller motivering. 404 (finns inte, annan order eller annat företag). Ett hittat lager sparar ordern som öppnad (mätvärde 2) | US-1.4, MB-1, MB-2 |
 | GET | `/api/bearings/queue` | Tekniker | 200 med *Mina påbörjade*, mottagna lager äldst först och *Mina i arbete* (`inProgress`: mina lager som är *Inspekterade* eller *Under arbete*, med dagar i steget) | US-2.4, US-2.6 |
 | POST | `/api/bearings/{id}/start` | Tekniker | 200, 403 (ägs av annan), 409 (fel status eller samtidig start) | US-2.4 |
 | POST | `/api/bearings/{id}/decisions` | Tekniker (ägaren) | 201, 400 (skadeklass saknas, avvikelse utan motivering, Skrota eller Reparera utan skadetyp), 403 (ägs av annan eller inte startat), 409 (redan beslutat) | US-2.2, US-2.3, MB-3, MB-4, MB-5 |
 | POST | `/api/bearings/{id}/status` | Tekniker (ägaren) | 200 med lagret och `statusChangedAt`, 400 (steg saknas eller är okänt), 403 (ägs av annan eller inte startat), 404, 409 (steget följer inte statusflödet eller beslutet, eller samtidig flytt) | US-2.6, MB-3 |
 | PUT | `/api/bearings/{id}/assignee` | Centrumchef (kommer med US-3.5, inte byggd) | 200, 400, 403, 404, 409 | US-3.5, MB-7 |
-| GET | `/api/dashboard` | Centrumchef. Kund och tekniker får 403 | 200 med `leadTime`: medianen i dagar från *Mottagen* till beslut och till *Skickad tillbaka* för de senaste 30 dagarna, med antal lager. `medianDays` är null under tre lager. US-3.2 och US-3.4 lägger till andel renoverade och lager som legat länge. Sparat stål har en egen adress, eftersom kunden också ser det. `?days=` kommer när en story behöver en annan period (UC-5 2a) | US-3.1, US-3.2, US-3.4, MB-2 |
+| GET | `/api/dashboard` | Centrumchef. Kund och tekniker får 403 | 200 med `leadTime`: medianen i dagar från *Mottagen* till beslut och till *Skickad tillbaka* för de senaste 30 dagarna, med antal lager. `medianDays` är null under tre lager. `followedInApp` (mätvärde 2): `followed` av `orders` ordrar med ett lager mottaget under perioden har kunden öppnat, `percent` är null under tre ordrar. US-3.2 och US-3.4 lägger till andel renoverade och lager som legat länge. Sparat stål har en egen adress, eftersom kunden också ser det. `?days=` kommer när en story behöver en annan period (UC-5 2a) | US-3.1, US-3.2, US-3.4, MB-2 |
 
 Ingen endpoint tar bort ett beslut eller en statusändring (MB-4). `CustomerId`, `Status` och `Decision` tas aldrig
 från anropet när en order skapas (MB-5).
@@ -286,7 +294,7 @@ ringer för att de inte ser status, och ingen följer ledtiden. Det tredje bad k
 | Mätvärde | Hur det mäts | Nuläge | Mål |
 |---|---|---|---|
 | **Ledtid från mottaget till beslut** | Median av tiden mellan lagrets första *Mottagen* och första *Inspekterad* (`STATUS_CHANGE`), för lager som fått beslut de senaste 30 dagarna. Lager som inte stod på ordern räknas med. Under tre lager visas "För lite data". Medianen till *Skickad tillbaka* visas bredvid som andrahandsmått (svar 9). | Okänt: följs inte i dag | Median under 5 arbetsdagar, och synlig varje vecka |
-| **Statusfrågor som kunden löser själv** | Andel av kundernas frågor om status som besvaras i appen i stället för via telefon. I Del B mäts det som antal öppningar av lagrets detaljvy per order, jämfört med ett antaget nuläge på 1 samtal per order. | Antaget: ungefär 1 samtal per order | Minst 80 % av ordrarna följs i appen utan samtal |
+| **Statusfrågor som kunden löser själv** | Andel av kundernas frågor om status som besvaras i appen i stället för via telefon. I Del B mäts det som andelen ordrar som kunden har öppnat i appen (ordern eller ett av dess lager minst en gång efter att ett lager togs emot), av ordrar med ett lager mottaget de senaste 30 dagarna. Under tre ordrar visas "För lite data". Andelen avrundas nedåt till hela procent, så att den inte ser ut att nå målet för tidigt. Nuläget antas vara 1 samtal per order. | Antaget: ungefär 1 samtal per order | Minst 80 % av ordrarna följs i appen utan samtal |
 | **Sparat stål** | Summan av 0,7 × lagertypens vikt för renoverade lager som skickats tillbaka, per kund och månad (se domänreglerna). Kunden ser sin egen siffra, centrumchefen alla kunders. | Följs inte i dag | Siffran finns per kund och månad utan handräkning, och stämmer med testdatan i integrationstesterna |
 
 Det andra mätvärdet är en approximation: appen kan inte se telefonsamtal. I reflektionen redovisar jag hur det

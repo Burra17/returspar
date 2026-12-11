@@ -1388,8 +1388,17 @@ describe('US-3.1 Medianledtid', () => {
     )
 
     const followed = await screen.findByRole('region', { name: 'Ordrar som följs i appen' })
-    expect(followed).toHaveTextContent('67 %')
+    expect(followed).toHaveTextContent('66 %')
     expect(followed).toHaveTextContent('2 av 3 ordrar senaste 30 dagarna')
+  })
+
+  // Målet är minst 80 %, så 79,6 % får inte se ut att nå det.
+  it('matvarde 2 avrundas nedat', async () => {
+    await openOverview(() =>
+      dashboard({ medianDays: 3, count: 5 }, { medianDays: null, count: 0 }, followedInApp(79.6, 199, 250)),
+    )
+
+    expect(await screen.findByRole('region', { name: 'Ordrar som följs i appen' })).toHaveTextContent('79 %')
   })
 
   it('matvarde 2 med for fa ordrar visar for lite data', async () => {

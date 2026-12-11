@@ -19,7 +19,23 @@ public sealed class DashboardService(RetursparDbContext db, TimeProvider time) :
 
         return new DashboardResponse(
             new LeadTimeResponse(LeadTime.PeriodDays, Median(toDecision), Median(toReturned)),
-            new FollowedInAppResponse(LeadTime.PeriodDays, null, 0, 0));
+            await FollowedInAppAsync(cancellationToken));
+    }
+
+    // Mätvärde 2: ordrar med ett lager som tagits emot under perioden, och om kunden har öppnat dem efter att
+    // ett lager togs emot. En order som bara är registrerad har inget att fråga om än.
+    private async Task<FollowedInAppResponse> FollowedInAppAsync(CancellationToken cancellationToken)
+    {
+        var since = time.GetUtcNow().AddDays(-FollowedInApp.PeriodDays);
+        var viewedPerOrder = await db.ReturnOrders
+            .Where(o => o.Bearings.Any(b => b.StatusChanges.Any(c => c.ToStatus == BearingStatus.Received && c.ChangedAt >= since)))
+            .Select(o => db.OrderViews.Any(v => v.ReturnOrderId == o.Id
+                && o.Bearings.Any(b => b.StatusChanges.Any(c => c.ToStatus == BearingStatus.Received && c.ChangedAt <= v.ViewedAt))))
+            .ToListAsync(cancellationToken);
+
+        var followed = viewedPerOrder.Count(viewed => viewed);
+        return new FollowedInAppResponse(
+            FollowedInApp.PeriodDays, FollowedInApp.Percent(followed, viewedPerOrder.Count), followed, viewedPerOrder.Count);
     }
 
     // Tiden från lagrets första Mottagen till dess första byte till status, för lager där bytet skedde efter since.
