@@ -296,6 +296,17 @@ describe('US-1.1 Skicka in returorder', () => {
 
   const row = (n: number) => screen.getByRole('group', { name: `Lager ${n}` })
 
+  // #89: kunden vet inte vilket format storleken har eller var serienumret står.
+  it('storlek och serienummer har hjalptexter med exempel', async () => {
+    await openNewOrder()
+
+    expect(within(row(1)).getByLabelText('Storlek')).toHaveAccessibleDescription(
+      'Innerdiameter × ytterdiameter × bredd, till exempel 25x52x15 mm',
+    )
+    expect(within(row(1)).getByLabelText('Serienummer')).toHaveAccessibleDescription(
+      'Står på lagret, till exempel NV-D201',
+    )
+  })
   async function fillRow(n: number, type: string, size: string, serial: string) {
     const u = userEvent.setup()
     await u.selectOptions(within(row(n)).getByLabelText('Lagertyp'), type)
