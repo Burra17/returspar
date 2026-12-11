@@ -72,7 +72,7 @@ flowchart LR
 | **Aktör** | Kund (Jonas) |
 | **Förvillkor** | Kunden är inloggad. Kundföretaget har minst en order. |
 | **Huvudflöde** | 1. Kunden loggar in och landar på orderlistan.<br>2. Systemet visar företagets ordrar, med en sammanfattning per order ("3 klara · 1 skrotas · 2 inspekteras") och en markering på ordrar med något nytt.<br>3. Kunden öppnar en order och ser dess lager med status och beslut.<br>4. Kunden öppnar ett lager och ser beslut, skadeklass, skadetyp, kommentaren till kunden och en tidslinje över stegen.<br>5. Kunden ser hur många kilo stål företagets renoverade lager har sparat. |
-| **Alternativa flöden** | 2a. Företaget har inga ordrar: systemet visar "Inga ordrar än" och knappen *Skapa din första*.<br>4a. Beslutet har ändrats: tidslinjen visar både det gamla och det nya beslutet. |
+| **Alternativa flöden** | 2a. Företaget har inga ordrar: systemet visar "Inga ordrar än" och knappen *Skapa din första*.<br>4a. Beslutet har ändrats: kunden ser det nya beslutet och att det ändrats, men inte det gamla eller motiveringen (US-2.3, MB-2). |
 | **Felflöden** | 2b. Ordrarna kan inte hämtas: systemet visar "Kunde inte hämta ordrar" och *Försök igen*.<br>3a. Kunden försöker öppna en annan kunds order, till exempel genom att ändra id i adressen: systemet svarar som om ordern inte finns (404). |
 | **User stories** | US-1.2, US-1.3, US-1.4, US-1.6, US-3.3 |
 | **Vy** | 2 Orderlista, 3 Ordervy, 4 Lagrets detaljvy |

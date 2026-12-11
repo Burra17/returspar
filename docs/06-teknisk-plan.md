@@ -211,7 +211,8 @@ annan kund, 409 = otillåten statusändring, 429 = för många försök.
 | GET | `/api/orders/{id}` | Kund (eget företag). Tekniker och centrumchef får 403 | 200 med ordern, antal per status och lagren (serienummer, typ, storlek, status, beslut, om lagret inte var anmält), 404 (finns inte eller annat företag) | US-1.3, MB-1, MB-2 |
 | GET | `/api/orders/by-number/{orderNumber}` | Tekniker | 200, 404 | US-2.1 |
 | POST | `/api/orders/{id}/receive` | Tekniker | 200, 400, 404, 409 (även lager som inte stod på ordern) | US-2.1 |
-| GET | `/api/bearings/{id}` | Tekniker nu, kund (eget företag) och centrumchef med US-1.4 | 200 (teknikern ser ägaren och den interna kommentaren, kundens DTO saknar dem), 404 | US-2.2, US-1.4, MB-1, MB-2 |
+| GET | `/api/bearings/{id}` | Tekniker | 200 med ägaren, den interna kommentaren och motiveringen, 404 | US-2.2, US-2.6 |
+| GET | `/api/orders/{orderId}/bearings/{id}` | Kund (eget företag). Tekniker och centrumchef får 403 | 200 med beslut, skadeklass, skadetyper, kommentaren till kunden, om beslutet ändrats och tidslinjen (status och tid). Ingen tekniker, intern kommentar eller motivering. 404 (finns inte, annan order eller annat företag) | US-1.4, MB-1, MB-2 |
 | GET | `/api/bearings/queue` | Tekniker | 200 med *Mina påbörjade*, mottagna lager äldst först och *Mina i arbete* (`inProgress`: mina lager som är *Inspekterade* eller *Under arbete*, med dagar i steget) | US-2.4, US-2.6 |
 | POST | `/api/bearings/{id}/start` | Tekniker | 200, 403 (ägs av annan), 409 (fel status eller samtidig start) | US-2.4 |
 | POST | `/api/bearings/{id}/decisions` | Tekniker (ägaren) | 201, 400 (skadeklass saknas, avvikelse utan motivering, Skrota eller Reparera utan skadetyp), 403 (ägs av annan eller inte startat), 409 (redan beslutat) | US-2.2, US-2.3, MB-3, MB-4, MB-5 |
@@ -235,7 +236,7 @@ ordrar i centret.
 | Skicka in returorder | ✅ till eget företag | ❌ 403 | ❌ 403 | ❌ 401 |
 | Lista ordrar | ✅ eget företag | ❌ 403 (använder kön) | ❌ 403 | ❌ 401 |
 | Öppna en order | ✅ eget företag, annars 404 | ❌ 403 (öppnar ordern med ordernumret vid mottagningen) | ❌ 403 (tills en vy i Epic 3 behöver det) | ❌ 401 |
-| Öppna ett lager | ✅ eget företag, annars 404 | ✅ alla | ✅ alla | ❌ 401 |
+| Öppna ett lager | ✅ eget företag, annars 404 (egen adress under ordern, utan interna fält) | ✅ alla (teknikerns vy) | ❌ 403 (tills en vy i Epic 3 behöver det) | ❌ 401 |
 | Ta emot en order, även lager som inte stod på den | ❌ 403 | ✅ | ❌ 403 | ❌ 401 |
 | Se arbetskön | ❌ 403 | ✅ | ❌ 403 | ❌ 401 |
 | Starta inspektion | ❌ 403 | ✅ om ingen annan äger lagret | ❌ 403 | ❌ 401 |

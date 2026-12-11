@@ -28,6 +28,19 @@ public sealed class OrdersController(IOrderService orders) : ControllerBase
             : Ok(order);
     }
 
+    // US-1.4. Kundens vy av ett lager, genom ordern så att filtret på företag gäller (MB-1). Teknikern har
+    // sin egen vy på api/bearings/{id}, med de interna fälten.
+    [HttpGet("{orderId:int}/bearings/{id:int}")]
+    [Authorize(Roles = Roles.Customer)]
+    public async Task<ActionResult<CustomerBearingResponse>> GetBearing(
+        int orderId, int id, CancellationToken cancellationToken)
+    {
+        var bearing = await orders.GetBearingAsync(orderId, id, cancellationToken);
+        return bearing is null
+            ? Problem(statusCode: StatusCodes.Status404NotFound, detail: "Lagret finns inte")
+            : Ok(bearing);
+    }
+
     // US-1.1. Bara kunder. Företaget och användaren kommer från den verifierade token, aldrig från anropet (MB-5).
     [HttpPost]
     [Authorize(Roles = Roles.Customer)]

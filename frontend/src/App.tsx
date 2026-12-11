@@ -4,6 +4,7 @@ import { AuthProvider } from './auth/AuthProvider'
 import { LoginPage } from './auth/LoginPage'
 import { RequireRole } from './auth/RequireRole'
 import { InspectionPage } from './inspection/InspectionPage'
+import { BearingPage } from './orders/BearingPage'
 import { NewOrderPage } from './orders/NewOrderPage'
 import { OrderPage } from './orders/OrderPage'
 import { OrderListPage } from './orders/OrderListPage'
@@ -21,6 +22,7 @@ export default function App() {
             <Route path="/ordrar" element={<OrderListPage />} />
             <Route path="/ordrar/ny" element={<NewOrderPage />} />
             <Route path="/ordrar/:orderId" element={<OrderPage />} />
+            <Route path="/ordrar/:orderId/lager/:bearingId" element={<BearingPage />} />
           </Route>
           <Route element={<RequireRole role="Tekniker" />}>
             <Route path="/arbetsko" element={<WorkQueuePage />} />

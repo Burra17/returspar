@@ -69,7 +69,7 @@ beslut (svar 10 i [02](02-kundfragor.md)).
 - [ ] **Givet** ett skrotat lager **när** jag öppnar det **så** ser jag beslutet, skadeklassen, skadetyperna och kommentaren till kunden.
 - [ ] **Givet** ett lager som passerat fyra steg **när** jag öppnar det **så** visar tidslinjen alla fyra med datum och tid.
 - [ ] **Givet** att teknikern skrivit en intern kommentar **när** jag öppnar lagret **så** syns den inte, och inte heller teknikerns namn.
-- [ ] **Givet** att beslutet har ändrats **när** jag öppnar lagret **så** ser jag det nya beslutet och att det ändrats.
+- Kriteriet om ändrat beslut är flyttat till [US-2.3](#us-23-ändra-ett-beslut): beslutet kan inte ändras förrän där. Svaret har redan fältet `decisionChanged`.
 
 ### US-1.5: Godkänna skrotning
 
@@ -151,6 +151,7 @@ beslut (svar 10 i [02](02-kundfragor.md)).
 - [ ] **Givet** ett lager *Under arbete* med beslutet *Renovera* **när** jag ändrar till *Skrota* med en motivering **så** sparas det nya beslutet, och det gamla finns kvar i historiken.
 - [ ] **Givet** en ändring utan motivering **när** jag sparar **så** nekas den med ett felmeddelande.
 - [ ] **Givet** ett lager som är *Skickat tillbaka* eller *Skrotat* **när** jag försöker ändra beslutet **så** nekas det (409).
+- [ ] **Givet** att beslutet har ändrats **när** kunden öppnar lagret **så** ser kunden det nya beslutet och att det ändrats, men inte motiveringen (flyttat från US-1.4).
 
 ### US-2.4: Arbetskö
 

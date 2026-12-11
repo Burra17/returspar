@@ -163,3 +163,12 @@ main {
   font-size: 0.85rem;
   font-style: italic;
 }
+
+/* US-1.4: lagrets steg, äldst först. */
+.timeline {
+  padding-left: 1.25rem;
+}
+
+.timeline li {
+  margin: 0.25rem 0;
+}
