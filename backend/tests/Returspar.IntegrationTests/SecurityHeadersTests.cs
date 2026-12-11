@@ -8,7 +8,8 @@ public class SecurityHeadersTests(PostgresApiFactory factory) : IClassFixture<Po
     [Theory]
     [InlineData("/health", HttpStatusCode.OK)]
     [InlineData("/api/orders", HttpStatusCode.Unauthorized)]
-    [InlineData("/finns-inte", HttpStatusCode.NotFound)]
+    // En okänd adress är också stängd för den som inte är inloggad (fallback-policyn).
+    [InlineData("/finns-inte", HttpStatusCode.Unauthorized)]
     public async Task Svaret_har_sakerhetsheaders(string path, HttpStatusCode expected)
     {
         var response = await factory.CreateClient().GetAsync(path);
@@ -18,6 +19,8 @@ public class SecurityHeadersTests(PostgresApiFactory factory) : IClassFixture<Po
         Assert.Equal("DENY", Header(response, "X-Frame-Options"));
         Assert.Equal("no-referrer", Header(response, "Referrer-Policy"));
         Assert.Equal("default-src 'none'; frame-ancestors 'none'", Header(response, "Content-Security-Policy"));
+        // #51 F3: avslöjar inte vilken webbserver som kör.
+        Assert.Null(Header(response, "Server"));
     }
 
     private static string? Header(HttpResponseMessage response, string name) =>

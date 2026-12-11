@@ -8,7 +8,7 @@ namespace Returspar.Api.Auth;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(IAuthService auth, ILogger<AuthController> logger) : ControllerBase
+public sealed class AuthController(IAuthService auth) : ControllerBase
 {
     // US-4.1: samma svar för okänd e-post och fel lösenord.
     private const string LoginFailed = "Fel e-post eller lösenord";
@@ -18,16 +18,6 @@ public sealed class AuthController(IAuthService auth, ILogger<AuthController> lo
     [EnableRateLimiting(RateLimitSetup.LoginPolicy)]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
     {
-        // TILLFÄLLIG diagnos för #51 (F4): taket slår inte till på Render. Visar vilken adress taket räknar
-        // på och vilka adresser proxyn skickar med. Ingen e-post eller lösenord. Tas bort i fixen.
-        logger.LogInformation(
-            "Diagnos #51: RemoteIp={RemoteIp} X-Forwarded-For={ForwardedFor} X-Original-For={OriginalFor} CF-Connecting-IP={CfConnectingIp} True-Client-IP={TrueClientIp}",
-            HttpContext.Connection.RemoteIpAddress?.ToString(),
-            Request.Headers["X-Forwarded-For"].ToString(),
-            Request.Headers["X-Original-For"].ToString(),
-            Request.Headers["CF-Connecting-IP"].ToString(),
-            Request.Headers["True-Client-IP"].ToString());
-
         var response = await auth.LoginAsync(request, cancellationToken);
         if (response is null)
         {

@@ -1,11 +1,13 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace Returspar.Api.Auth;
 
 // MB-6 Gissa lösenord: tak på antal försök per IP-adress (docs/06). Bakom Render kommer adressen från
-// X-Forwarded-For, se ProxySetup.
+// CF-Connecting-IP, se ProxySetup.
 public static class RateLimitSetup
 {
     public const string LoginPolicy = "login";
@@ -49,6 +51,29 @@ public static class RateLimitSetup
 
     private static RateLimitPartition<string> PerIpAddress(HttpContext context, int permitLimit, TimeSpan window) =>
         RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "okand",
+            PartitionKey(context.Connection.RemoteIpAddress),
             _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 });
+
+    // En användare med IPv6 har normalt ett helt /64-nät och kan byta adress inom det, så taket räknas per nät.
+    private static string PartitionKey(IPAddress? address)
+    {
+        if (address is null)
+        {
+            return "utan-adress";
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        if (address.AddressFamily != AddressFamily.InterNetworkV6)
+        {
+            return address.ToString();
+        }
+
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes) + "/64";
+    }
 }

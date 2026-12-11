@@ -26,7 +26,7 @@ services:
         sync: false
       - key: Seed__DemoData # fyra påhittade ordrar med lager i alla statusar (#49), skapas en gång
         value: "true"
-      - key: ForwardedHeaders__Enabled # API:t ligger bakom Renders proxy: taket räknas per användarens IP (MB-6)
+      - key: ForwardedHeaders__Enabled # API:t ligger bakom Cloudflare: taket räknas per användarens IP från CF-Connecting-IP (MB-6)
         value: "true"
 
   # React-appen, byggd av Render och serverad som statiska filer
@@ -41,6 +41,16 @@ services:
       - type: rewrite # React sköter sina egna adresser
         source: /*
         destination: /index.html
+    headers: # #51 F2: sidan får inte ramas in av en annan sida (clickjacking). nosniff och HSTS sätter Render själv
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Content-Security-Policy
+        value: frame-ancestors 'none'
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
     envVars:
       - key: VITE_API_URL # API:ts adress på Render, bakas in när appen byggs
         sync: false
