@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Returspar.Application.Orders;
 using Returspar.Domain.Bearings;
 using Returspar.Domain.Orders;
@@ -11,7 +12,8 @@ namespace Returspar.Infrastructure.Orders;
 public sealed class OrderService(
     RetursparDbContext db,
     IValidator<CreateOrderRequest> validator,
-    TimeProvider time) : IOrderService
+    TimeProvider time,
+    ILogger<OrderService> logger) : IOrderService
 {
     public async Task<IReadOnlyList<OrderSummaryResponse>> GetOrdersAsync(CancellationToken cancellationToken)
     {
@@ -39,7 +41,7 @@ public sealed class OrderService(
             .ToList();
     }
 
-    public async Task<OrderDetailResponse?> GetOrderAsync(int id, CancellationToken cancellationToken)
+    public async Task<OrderDetailResponse?> GetOrderAsync(int id, string viewerId, CancellationToken cancellationToken)
     {
         // Filtret på företag gäller ReturnOrders, så ett annat företags order blir null här, precis som en
         // order som inte finns (MB-1).
@@ -52,6 +54,8 @@ public sealed class OrderService(
         {
             return null;
         }
+
+        await RecordViewAsync(order.Id, viewerId, cancellationToken);
 
         // Bara det kunden får se (MB-2): att ett lager inte var anmält, men inte teknikerns kommentar om det.
         // I den ordning kunden anmälde lagren, och de som inte var anmälda sist.
@@ -84,7 +88,7 @@ public sealed class OrderService(
     }
 
     public async Task<CustomerBearingResponse?> GetBearingAsync(
-        int orderId, int bearingId, CancellationToken cancellationToken)
+        int orderId, int bearingId, string viewerId, CancellationToken cancellationToken)
     {
         // Lagret hämtas genom ordern, så att filtret på företag gäller (MB-1), och måste höra till just den
         // ordern. Projektionen väljer bara det kunden får se (MB-2): ingen tekniker, ingen intern kommentar
@@ -118,6 +122,8 @@ public sealed class OrderService(
         {
             return null;
         }
+
+        await RecordViewAsync(orderId, viewerId, cancellationToken);
 
         var decision = found.Decision is null
             ? null
@@ -171,5 +177,23 @@ public sealed class OrderService(
         await db.SaveChangesAsync(cancellationToken);
 
         return new CreateOrderResponse(order.Id, order.OrderNumber);
+    }
+
+    // Mätvärde 2: kunden följde ordern i appen i stället för att ringa. Bara efter att filtret hittat ordern, så
+    // ett annat företags order ger ingen rad (MB-1). Mätningen får aldrig ta kundens vy med sig: går raden inte
+    // att spara loggas det och kunden får svaret ändå. Ett avbrutet anrop avbryts som vanligt.
+    private async Task RecordViewAsync(int orderId, string viewerId, CancellationToken cancellationToken)
+    {
+        var view = new OrderView(orderId, viewerId, time.GetUtcNow());
+        db.OrderViews.Add(view);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            db.Entry(view).State = EntityState.Detached;
+            logger.LogWarning(ex, "Öppningen av order {OrderId} kunde inte sparas. Kunden får svaret ändå.", orderId);
+        }
     }
 }

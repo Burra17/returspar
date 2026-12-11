@@ -22,7 +22,12 @@ public sealed class OrdersController(IOrderService orders) : ControllerBase
     [Authorize(Roles = Roles.Customer)]
     public async Task<ActionResult<OrderDetailResponse>> Get(int id, CancellationToken cancellationToken)
     {
-        var order = await orders.GetOrderAsync(id, cancellationToken);
+        if (User.FindFirst(ClaimNames.UserId)?.Value is not { } viewerId)
+        {
+            return Forbid();
+        }
+
+        var order = await orders.GetOrderAsync(id, viewerId, cancellationToken);
         return order is null
             ? Problem(statusCode: StatusCodes.Status404NotFound, detail: "Ordern finns inte")
             : Ok(order);
@@ -35,7 +40,12 @@ public sealed class OrdersController(IOrderService orders) : ControllerBase
     public async Task<ActionResult<CustomerBearingResponse>> GetBearing(
         int orderId, int id, CancellationToken cancellationToken)
     {
-        var bearing = await orders.GetBearingAsync(orderId, id, cancellationToken);
+        if (User.FindFirst(ClaimNames.UserId)?.Value is not { } viewerId)
+        {
+            return Forbid();
+        }
+
+        var bearing = await orders.GetBearingAsync(orderId, id, viewerId, cancellationToken);
         return bearing is null
             ? Problem(statusCode: StatusCodes.Status404NotFound, detail: "Lagret finns inte")
             : Ok(bearing);

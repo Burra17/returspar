@@ -398,6 +398,33 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("Returspar.Domain.Orders.OrderView", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ReturnOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("ViewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReturnOrderId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("OrderViews");
+                });
+
             modelBuilder.Entity("Returspar.Domain.Orders.ReturnOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -668,6 +695,21 @@ namespace Returspar.Infrastructure.Persistence.Migrations
                     b.HasOne("Returspar.Infrastructure.Auth.AppUser", null)
                         .WithMany()
                         .HasForeignKey("ChangedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Returspar.Domain.Orders.OrderView", b =>
+                {
+                    b.HasOne("Returspar.Domain.Orders.ReturnOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ReturnOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Returspar.Infrastructure.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

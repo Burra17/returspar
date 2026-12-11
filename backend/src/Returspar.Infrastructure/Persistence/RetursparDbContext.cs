@@ -21,6 +21,7 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options, IC
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<ReturnOrder> ReturnOrders => Set<ReturnOrder>();
     public DbSet<BearingType> BearingTypes => Set<BearingType>();
+    public DbSet<OrderView> OrderViews => Set<OrderView>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -44,6 +45,14 @@ public class RetursparDbContext(DbContextOptions<RetursparDbContext> options, IC
             token.HasIndex(t => t.TokenHash).IsUnique();
             token.HasIndex(t => t.FamilyId);
             token.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Mätvärde 2: kundens öppningar. Översikten frågar per order, därav indexet.
+        modelBuilder.Entity<OrderView>(view =>
+        {
+            view.HasOne<ReturnOrder>().WithMany().HasForeignKey(v => v.ReturnOrderId).OnDelete(DeleteBehavior.Cascade);
+            view.HasOne<AppUser>().WithMany().HasForeignKey(v => v.UserId).OnDelete(DeleteBehavior.Restrict);
+            view.HasIndex(v => v.ReturnOrderId);
         });
 
         modelBuilder.Entity<AppUser>()
