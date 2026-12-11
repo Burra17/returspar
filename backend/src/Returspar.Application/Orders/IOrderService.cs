@@ -10,6 +10,7 @@ public interface IOrderService
 
     // US-1.4. Null om lagret inte finns, hör till en annan order eller till ett annat företag (MB-1).
     Task<CustomerBearingResponse?> GetBearingAsync(int orderId, int bearingId, CancellationToken cancellationToken);
+
     // US-1.1. Kastar ValidationException med felen per fält om ordern inte går att skapa.
     Task<CreateOrderResponse> CreateAsync(
         int customerId, string userId, CreateOrderRequest request, CancellationToken cancellationToken);

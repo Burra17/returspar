@@ -10,10 +10,10 @@ public sealed record CustomerBearingResponse(
     string OrderNumber,
     string Status,
     CustomerDecisionResponse? Decision,
-    // Kunden ser bara att beslutet har ändrats, inte det gamla beslutet eller motiveringen (MB-2). Ändringen
-    // kommer med US-2.3, så än så länge är det alltid false.
+    // Sant när lagret har mer än ett beslut. Kunden ser bara att beslutet har ändrats, inte det gamla beslutet
+    // eller motiveringen (MB-2). Ett beslut kan ändras först med US-2.3, som också testar visningen.
     bool DecisionChanged,
-    IReadOnlyList<TimelineStep> Timeline);
+    IReadOnlyList<TimelineStepResponse> Timeline);
 
 public sealed record CustomerDecisionResponse(
     string Outcome,
@@ -23,4 +23,4 @@ public sealed record CustomerDecisionResponse(
     DateTimeOffset DecidedAt);
 
 // Ett steg i lagrets väg, äldst först. Vem som gjorde steget skickas inte (MB-2).
-public sealed record TimelineStep(string Status, DateTimeOffset ChangedAt);
+public sealed record TimelineStepResponse(string Status, DateTimeOffset ChangedAt);

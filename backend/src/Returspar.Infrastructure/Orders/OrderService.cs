@@ -83,9 +83,62 @@ public sealed class OrderService(
                 .ToList());
     }
 
-    public Task<CustomerBearingResponse?> GetBearingAsync(
-        int orderId, int bearingId, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+    public async Task<CustomerBearingResponse?> GetBearingAsync(
+        int orderId, int bearingId, CancellationToken cancellationToken)
+    {
+        // Lagret hämtas genom ordern, så att filtret på företag gäller (MB-1), och måste höra till just den
+        // ordern. Projektionen väljer bara det kunden får se (MB-2): ingen tekniker, ingen intern kommentar
+        // och ingen motivering.
+        var found = await (
+                from bearing in db.Bearings().Where(b => b.Id == bearingId && b.ReturnOrderId == orderId)
+                join order in db.ReturnOrders on bearing.ReturnOrderId equals order.Id
+                join type in db.BearingTypes on bearing.BearingTypeId equals type.Id
+                select new
+                {
+                    bearing.Id,
+                    bearing.SerialNumber,
+                    TypeName = type.Name,
+                    bearing.Size,
+                    order.OrderNumber,
+                    bearing.Status,
+                    Decision = bearing.Decisions
+                        .Where(d => d.IsCurrent)
+                        .Select(d => new { d.Outcome, d.DamageClass, d.DamageTypes, d.CustomerComment, d.DecidedAt })
+                        .FirstOrDefault(),
+                    DecisionCount = bearing.Decisions.Count(),
+                    Timeline = bearing.StatusChanges
+                        .OrderBy(c => c.ChangedAt)
+                        .ThenBy(c => c.Id)
+                        .Select(c => new { c.ToStatus, c.ChangedAt })
+                        .ToList(),
+                })
+            .AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
+        if (found is null)
+        {
+            return null;
+        }
+
+        var decision = found.Decision is null
+            ? null
+            : new CustomerDecisionResponse(
+                found.Decision.Outcome.ToString(),
+                found.Decision.DamageClass,
+                found.Decision.DamageTypes.Select(t => t.ToString()).ToList(),
+                found.Decision.CustomerComment,
+                found.Decision.DecidedAt);
+        return new CustomerBearingResponse(
+            found.Id,
+            found.SerialNumber,
+            found.TypeName,
+            found.Size,
+            found.OrderNumber,
+            found.Status.ToString(),
+            decision,
+            // Fler än ett beslut betyder att det har ändrats (US-2.3).
+            found.DecisionCount > 1,
+            found.Timeline.Select(s => new TimelineStepResponse(s.ToStatus.ToString(), s.ChangedAt)).ToList());
+    }
 
     // Antal lager per status, i statusflödets ordning som enumen: Registrerad före Mottagen och så vidare.
     private static Dictionary<string, int> CountByStatus(IEnumerable<BearingStatus> statuses) =>

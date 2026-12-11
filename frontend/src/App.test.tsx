@@ -1272,7 +1272,7 @@ describe('US-1.4 Se beslut, skäl och tidslinje för ett lager', () => {
     await openBearing('SN-1', { 'GET /api/orders/12/bearings/1': () => json(scrapped) })
 
     expect(await screen.findByRole('heading', { name: 'Lager SN-1' })).toBeInTheDocument()
-    expect(screen.getByText(/Beslut: Skrota/)).toBeInTheDocument()
+    expect(screen.getByText(/Beslut: Skrota/)).toHaveTextContent(/fattat 10 dec \d\d:\d\d/)
     expect(screen.getByText(/Skadeklass 4/)).toBeInTheDocument()
     expect(screen.getByText(/Sprickbildning, Korrosion/)).toBeInTheDocument()
     expect(screen.getByText(/Spricka i ytterringen/)).toBeInTheDocument()

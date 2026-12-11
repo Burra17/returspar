@@ -4,17 +4,10 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, errorMessage, type FieldErrors } from '../api/client'
 import { useAuth } from '../auth/auth'
 import { Field } from '../forms/Field'
+import { formatDateTime } from '../orders/dateTime'
+import { damageTypeLabel, damageTypes, type DamageType } from '../orders/damageType'
 import { outcomeLabel, outcomes, type Outcome } from '../orders/outcome'
 import { statusLabel, type BearingStatus } from '../orders/status'
-
-const damageTypes = [
-  { value: 'Cracking', label: 'Sprickbildning' },
-  { value: 'Corrosion', label: 'Korrosion' },
-  { value: 'Wear', label: 'Slitage' },
-  { value: 'Overheating', label: 'Överhettning' },
-  { value: 'Other', label: 'Annat' },
-] as const
-type DamageType = (typeof damageTypes)[number]['value']
 
 const damageClasses = [1, 2, 3, 4] as const
 
@@ -53,15 +46,6 @@ function nextStep(bearing: Inspection): NextStep | null {
     return { status: 'ReturnedToCustomer', label: 'Skicka tillbaka', confirm: true }
   return null
 }
-
-// 10 dec 14:30. Månaden skrivs utan punkt, så som i resten av appen.
-function formatChanged(iso: string) {
-  const changed = new Date(iso)
-  const day = changed.toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' }).replace('.', '')
-  const time = changed.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })
-  return `${day} ${time}`
-}
-const damageTypeLabel = (type: DamageType) => damageTypes.find((t) => t.value === type)?.label ?? type
 
 // Kundens regel (svar 5): klass 1–2 renoveras, 3 repareras och 4 skrotas. API:t har samma regel.
 const suggestedOutcome = (damageClass: number): Outcome =>
@@ -192,7 +176,7 @@ export function InspectionPage() {
       </p>
       <p>
         Status: {statusLabel(bearing.status)}
-        {bearing.status !== 'Received' && ` sedan ${formatChanged(bearing.statusChangedAt)}`}
+        {bearing.status !== 'Received' && ` sedan ${formatDateTime(bearing.statusChangedAt)}`}
       </p>
     </>
   )

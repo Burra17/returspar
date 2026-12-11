@@ -86,7 +86,7 @@ export function OrderPage() {
           {bearings.map((bearing) => (
             <tr key={bearing.id}>
               <td>
-                {bearing.serialNumber}
+                <Link to={`/ordrar/${order.data.id}/lager/${bearing.id}`}>{bearing.serialNumber}</Link>
                 {bearing.unannounced && <span className="unannounced"> Inte anmält</span>}
               </td>
               <td>{bearing.bearingTypeName}</td>
