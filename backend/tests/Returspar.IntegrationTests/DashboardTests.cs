@@ -117,7 +117,7 @@ public class DashboardTests(PostgresApiFactory factory) : IClassFixture<Postgres
     [Theory]
     [InlineData(TestOrders.Customer)]
     [InlineData(TestOrders.Technician)]
-    public async Task Kund_och_tekniker_far_403(string email)
+    public async Task MB2_kund_och_tekniker_far_403(string email)
     {
         var client = await factory.CreateLoggedInClientAsync(email);
 
