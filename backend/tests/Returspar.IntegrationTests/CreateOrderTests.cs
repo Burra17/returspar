@@ -149,7 +149,7 @@ public class CreateOrderTests(PostgresApiFactory factory) : IClassFixture<Postgr
     }
 
     [Fact]
-    public async Task Ordern_hor_till_mitt_foretag_och_lagren_ar_registrerade_oavsett_anropet()
+    public async Task MB5_ordern_hor_till_mitt_foretag_och_lagren_ar_registrerade_oavsett_anropet()
     {
         // MB-5: en angripare skickar med ett annat företag och en status som får lagren att se klara ut.
         var client = await factory.CreateLoggedInClientAsync(Customer);
