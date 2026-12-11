@@ -117,14 +117,14 @@ stateDiagram-v2
     SkickadTillbaka --> [*]
 ```
 
-Domänregler i entiteten `Bearing`, med enhetstester:
+Domänregler i domänen (`Bearing` och `SavedSteelRule`), med enhetstester:
 - Bara övergångarna i diagrammet är tillåtna. Allt annat ger `InvalidStatusTransitionException`, som blir 409.
 - Skadeklass 1–4 krävs. Klass 1–2 föreslår *Renovera*, 3 *Reparera* och 4 *Skrota*. Ett annat beslut kräver `DeviationReason`, annars 400.
 - *Skrota* och *Reparera* kräver minst en skadetyp (400).
 - Beslutet kan ändras i *Inspekterad* och *Under arbete*, men inte i *Skickad tillbaka* eller *Skrotad* (409). En ändring kräver `ChangeReason`.
 - Bara den tekniker som äger lagret (`OwnerId`) får fatta eller ändra beslutet (403). Ett lager som ingen har startat ger också 403.
 - Bara centrumchefen får byta ägare (403), bara till en tekniker (400) och inte när lagret är avslutat (409).
-- Besparing för ett lager = 0,7 × lagertypens `WeightKg`, om det gällande beslutet är *Renovera* och lagret är *Skickat tillbaka*. Månaden räknas från när det skickades tillbaka.
+- Besparing för ett lager = 0,7 × lagertypens `WeightKg`, om det gällande beslutet är *Renovera* och lagret är *Skickat tillbaka*. Månaden räknas från när det skickades tillbaka, i svensk tid.
 
 ## Arkitektur
 
@@ -220,7 +220,8 @@ annan kund, 409 = otillåten statusändring, 429 = för många försök.
 | POST | `/api/auth/refresh` | Anonym | 200 med nya tokens, 401, 429 | US-4.2 |
 | POST | `/api/auth/logout` | Anonym | 204 | US-4.3 |
 | GET | `/api/auth/me` | Inloggad | 200 med id, roll och kund | US-4.1 |
-| GET | `/api/orders` | Kund | 200 med företagets ordrar, sammanfattning och besparing i kilo | US-1.2, US-3.3 |
+| GET | `/api/orders` | Kund | 200 med företagets ordrar och sammanfattning | US-1.2 |
+| GET | `/api/saved-steel` | Kund (eget företag) och centrumchef (alla). Tekniker får 403 | 200 med en rad per företag och månad (`customerName`, `month` som `yyyy-MM`, `kg`) för de senaste tolv månaderna, nyast först. Månader utan besparing saknas | US-3.3, MB-1 |
 | GET | `/api/bearing-types` | Inloggad | 200 med lagertyper | US-1.1 |
 | POST | `/api/orders` | Kund | 201 med ordernummer, 400 | US-1.1, MB-5 |
 | GET | `/api/orders/{id}` | Kund (eget företag). Tekniker och centrumchef får 403 | 200 med ordern, antal per status och lagren (serienummer, typ, storlek, status, beslut, om lagret inte var anmält), 404 (finns inte eller annat företag) | US-1.3, MB-1, MB-2 |
@@ -233,7 +234,7 @@ annan kund, 409 = otillåten statusändring, 429 = för många försök.
 | POST | `/api/bearings/{id}/decisions` | Tekniker (ägaren) | 201, 400 (skadeklass saknas, avvikelse utan motivering, Skrota eller Reparera utan skadetyp), 403 (ägs av annan eller inte startat), 409 (redan beslutat) | US-2.2, US-2.3, MB-3, MB-4, MB-5 |
 | POST | `/api/bearings/{id}/status` | Tekniker (ägaren) | 200 med lagret och `statusChangedAt`, 400 (steg saknas eller är okänt), 403 (ägs av annan eller inte startat), 404, 409 (steget följer inte statusflödet eller beslutet, eller samtidig flytt) | US-2.6, MB-3 |
 | PUT | `/api/bearings/{id}/assignee` | Centrumchef (kommer med US-3.5, inte byggd) | 200, 400, 403, 404, 409 | US-3.5, MB-7 |
-| GET | `/api/dashboard` | Centrumchef. Kund och tekniker får 403 | 200 med `leadTime`: medianen i dagar från *Mottagen* till beslut och till *Skickad tillbaka* för de senaste 30 dagarna, med antal lager. `medianDays` är null under tre lager. US-3.2–3.4 lägger till andel renoverade, sparat stål och lager som legat länge. `?days=` kommer när en story behöver en annan period (UC-5 2a) | US-3.1, US-3.2, US-3.3, US-3.4, MB-2 |
+| GET | `/api/dashboard` | Centrumchef. Kund och tekniker får 403 | 200 med `leadTime`: medianen i dagar från *Mottagen* till beslut och till *Skickad tillbaka* för de senaste 30 dagarna, med antal lager. `medianDays` är null under tre lager. US-3.2 och US-3.4 lägger till andel renoverade och lager som legat länge. Sparat stål har en egen adress, eftersom kunden också ser det. `?days=` kommer när en story behöver en annan period (UC-5 2a) | US-3.1, US-3.2, US-3.4, MB-2 |
 
 Ingen endpoint tar bort ett beslut eller en statusändring (MB-4). `CustomerId`, `Status` och `Decision` tas aldrig
 från anropet när en order skapas (MB-5).

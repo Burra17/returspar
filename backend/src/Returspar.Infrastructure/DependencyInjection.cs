@@ -10,6 +10,7 @@ using Returspar.Application.Bearings;
 using Returspar.Application.Orders;
 using Returspar.Application.Receiving;
 using Returspar.Application.Dashboard;
+using Returspar.Application.SavedSteel;
 using Returspar.Application.Inspection;
 using Returspar.Application.WorkQueue;
 using Returspar.Infrastructure.Auth;
@@ -17,6 +18,7 @@ using Returspar.Infrastructure.Bearings;
 using Returspar.Infrastructure.Orders;
 using Returspar.Infrastructure.Receiving;
 using Returspar.Infrastructure.Dashboard;
+using Returspar.Infrastructure.SavedSteel;
 using Returspar.Infrastructure.Inspection;
 using Returspar.Infrastructure.WorkQueue;
 using Returspar.Infrastructure.Persistence;
@@ -80,6 +82,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<MoveBearingRequest>, MoveBearingValidator>();
         services.AddScoped<IInspectionService, InspectionService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<ISavedSteelService, SavedSteelService>();
 
         return services;
     }

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { useAuth } from '../auth/auth'
+import { SavedSteelTable } from '../savedsteel/SavedSteelTable'
 
 type Median = { medianDays: number | null; count: number }
 
@@ -31,6 +32,7 @@ export function OverviewPage() {
         </div>
       )}
       {dashboard.data && <LeadTimeFigures leadTime={dashboard.data.leadTime} />}
+      <SavedSteelTable />
     </main>
   )
 }

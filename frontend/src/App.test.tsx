@@ -1389,3 +1389,67 @@ describe('US-3.1 Medianledtid', () => {
     expect(api.callsTo('GET /api/dashboard')).toBe(2)
   })
 })
+
+describe('US-3.3 Materialbesparing', () => {
+  const steel = (customerName: string, month: string, kg: number) => ({ customerName, month, kg })
+
+  it('oversikten visar sparat stal per kund och manad', async () => {
+    fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user('Centrumchef'),
+      'GET /api/dashboard': () =>
+        json({
+          leadTime: {
+            periodDays: 30,
+            toDecision: { medianDays: 3, count: 5 },
+            toReturned: { medianDays: null, count: 0 },
+          },
+        }),
+      'GET /api/saved-steel': () =>
+        json([steel('Nordverk AB', '2026-12', 14), steel('Bergsbruket AB', '2026-11', 0.091)]),
+    })
+    renderApp('/login')
+    await logIn()
+
+    const table = await screen.findByRole('table', { name: 'Sparat stål' })
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Kund', 'Månad', 'Kilo'])
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows.map((r) => r.textContent)).toEqual([
+      'Nordverk ABdec 202614,0 kg',
+      'Bergsbruket ABnov 20260,1 kg',
+    ])
+  })
+
+  // Inloggad kund som landar på Mina ordrar.
+  async function openOrderListWithSteel(savedSteel: Handler) {
+    fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user(),
+      'GET /api/orders': () => json([]),
+      'GET /api/saved-steel': savedSteel,
+    })
+    renderApp('/login')
+    await logIn()
+    expect(await screen.findByRole('heading', { name: 'Mina ordrar' })).toBeInTheDocument()
+  }
+
+  it('kunden ser sitt foretags besparing senaste manaden och tolv manader', async () => {
+    await openOrderListWithSteel(() =>
+      json([steel('Nordverk AB', '2026-12', 14), steel('Nordverk AB', '2026-10', 18.5)]),
+    )
+
+    expect(
+      await screen.findByText('Sparat stål: 14,0 kg i december 2026 · 32,5 kg senaste 12 månaderna'),
+    ).toBeInTheDocument()
+  })
+
+  it('utan besparing star det att inget stal sparats an', async () => {
+    await openOrderListWithSteel(() => json([]))
+
+    expect(await screen.findByText('Inget sparat stål än')).toBeInTheDocument()
+  })
+})
