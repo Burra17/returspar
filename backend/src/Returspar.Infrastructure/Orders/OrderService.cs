@@ -83,6 +83,10 @@ public sealed class OrderService(
                 .ToList());
     }
 
+    public Task<CustomerBearingResponse?> GetBearingAsync(
+        int orderId, int bearingId, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
     // Antal lager per status, i statusflödets ordning som enumen: Registrerad före Mottagen och så vidare.
     private static Dictionary<string, int> CountByStatus(IEnumerable<BearingStatus> statuses) =>
         statuses.Order().GroupBy(s => s.ToString()).ToDictionary(g => g.Key, g => g.Count());

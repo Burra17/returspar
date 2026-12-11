@@ -8,6 +8,8 @@ public interface IOrderService
     // US-1.3. Null om ordern inte finns eller hör till ett annat företag: filtret gör att de ser likadana ut (MB-1).
     Task<OrderDetailResponse?> GetOrderAsync(int id, CancellationToken cancellationToken);
 
+    // US-1.4. Null om lagret inte finns, hör till en annan order eller till ett annat företag (MB-1).
+    Task<CustomerBearingResponse?> GetBearingAsync(int orderId, int bearingId, CancellationToken cancellationToken);
     // US-1.1. Kastar ValidationException med felen per fält om ordern inte går att skapa.
     Task<CreateOrderResponse> CreateAsync(
         int customerId, string userId, CreateOrderRequest request, CancellationToken cancellationToken);

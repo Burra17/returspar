@@ -1199,3 +1199,132 @@ describe('US-1.3 Se en order och dess lager', () => {
     expect(api.callsTo('GET /api/orders/12')).toBe(2)
   })
 })
+
+describe('US-1.4 Se beslut, skäl och tidslinje för ett lager', () => {
+  const order = {
+    id: 12,
+    orderNumber: 'RO-1012',
+    customerReference: null,
+    createdAt: '2026-12-10T09:00:00Z',
+    statusCounts: { Scrapped: 1, Received: 1 },
+    bearings: [
+      {
+        id: 1,
+        serialNumber: 'SN-1',
+        bearingTypeName: '6205 Spårkullager',
+        size: '25x52x15 mm',
+        status: 'Scrapped',
+        outcome: 'Scrap',
+        unannounced: false,
+      },
+      {
+        id: 2,
+        serialNumber: 'SN-2',
+        bearingTypeName: '6205 Spårkullager',
+        size: '25x52x15 mm',
+        status: 'Received',
+        outcome: null,
+        unannounced: false,
+      },
+    ],
+  }
+  const scrapped = {
+    id: 1,
+    serialNumber: 'SN-1',
+    bearingTypeName: '6205 Spårkullager',
+    size: '25x52x15 mm',
+    orderNumber: 'RO-1012',
+    status: 'Scrapped',
+    decision: {
+      outcome: 'Scrap',
+      damageClass: 4,
+      damageTypes: ['Cracking', 'Corrosion'],
+      customerComment: 'Spricka i ytterringen',
+      decidedAt: '2026-12-10T13:00:00Z',
+    },
+    decisionChanged: false,
+    timeline: [
+      { status: 'Registered', changedAt: '2026-12-08T09:00:00Z' },
+      { status: 'Received', changedAt: '2026-12-09T10:00:00Z' },
+      { status: 'Inspected', changedAt: '2026-12-10T13:00:00Z' },
+      { status: 'Scrapped', changedAt: '2026-12-10T15:00:00Z' },
+    ],
+  }
+
+  // Inloggad kund som öppnar ordern och sedan lagret.
+  async function openBearing(serialNumber: string, handlers: Record<string, Handler>) {
+    const api = fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user(),
+      'GET /api/orders': () => json([{ ...order, bearingCount: 2 }]),
+      'GET /api/orders/12': () => json(order),
+      ...handlers,
+    })
+    renderApp('/login')
+    await logIn()
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('link', { name: 'RO-1012' }))
+    await u.click(await screen.findByRole('link', { name: serialNumber }))
+    return { api, u }
+  }
+
+  it('ett skrotat lager visar beslutet, skadeklassen, skadetyperna och kommentaren till kunden', async () => {
+    await openBearing('SN-1', { 'GET /api/orders/12/bearings/1': () => json(scrapped) })
+
+    expect(await screen.findByRole('heading', { name: 'Lager SN-1' })).toBeInTheDocument()
+    expect(screen.getByText(/Beslut: Skrota/)).toBeInTheDocument()
+    expect(screen.getByText(/Skadeklass 4/)).toBeInTheDocument()
+    expect(screen.getByText(/Sprickbildning, Korrosion/)).toBeInTheDocument()
+    expect(screen.getByText(/Spricka i ytterringen/)).toBeInTheDocument()
+  })
+
+  it('tidslinjen visar alla steg med datum och tid, aldst forst', async () => {
+    await openBearing('SN-1', { 'GET /api/orders/12/bearings/1': () => json(scrapped) })
+
+    const timeline = await screen.findByRole('list', { name: 'Tidslinje' })
+    const steps = within(timeline).getAllByRole('listitem')
+    expect(steps.map((s) => s.textContent?.split(' ')[0])).toEqual([
+      'Registrerad',
+      'Mottagen',
+      'Inspekterad',
+      'Skrotad',
+    ])
+    expect(steps[1]).toHaveTextContent(/9 dec \d\d:\d\d/)
+    expect(steps[1]).not.toHaveTextContent('dec.')
+  })
+
+  it('ett lager utan beslut visar att beslutet inte ar fattat', async () => {
+    await openBearing('SN-2', {
+      'GET /api/orders/12/bearings/2': () =>
+        json({
+          ...scrapped,
+          id: 2,
+          serialNumber: 'SN-2',
+          status: 'Received',
+          decision: null,
+          timeline: scrapped.timeline.slice(0, 2),
+        }),
+    })
+
+    expect(await screen.findByText('Inget beslut än')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Tidslinje' })).getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('ett lager som inte finns visar det och lanken tillbaka till ordern', async () => {
+    await openBearing('SN-1', {
+      'GET /api/orders/12/bearings/1': () => json({ status: 404, detail: 'Lagret finns inte' }, 404),
+    })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Lagret finns inte')
+    expect(screen.getByRole('link', { name: 'Tillbaka till ordern' })).toHaveAttribute('href', '/ordrar/12')
+  })
+
+  it('medan lagret hamtas finns lanken tillbaka till ordern', async () => {
+    await openBearing('SN-1', {
+      'GET /api/orders/12/bearings/1': (() => new Promise<Response>(() => {})) as unknown as Handler,
+    })
+
+    expect(await screen.findByText('Hämtar lagret…')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tillbaka till ordern' })).toBeInTheDocument()
+  })
+})
