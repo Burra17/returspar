@@ -1144,7 +1144,7 @@ describe('US-1.3 Se en order och dess lager', () => {
 
     expect(await screen.findByRole('heading', { name: 'Order RO-1012' })).toBeInTheDocument()
     expect(screen.getByText(/IO-55/)).toBeInTheDocument()
-    expect(screen.getByText(/1 Inspekterad · 3 Mottagen · 1 Saknas/)).toBeInTheDocument()
+    expect(screen.getByText(/3 Mottagen · 1 Inspekterad · 1 Saknas/)).toBeInTheDocument()
     const rows = screen.getAllByRole('row')
     // Rubrikraden och fem lager, i den ordning API:t skickar dem.
     expect(rows).toHaveLength(6)
@@ -1171,6 +1171,14 @@ describe('US-1.3 Se en order och dess lager', () => {
     expect(rows[5]).toHaveTextContent('SN-X')
     expect(rows[5]).toHaveTextContent('Inte anmält')
     expect(rows[1]).not.toHaveTextContent('Inte anmält')
+  })
+
+  it('medan ordern hamtas finns lanken tillbaka', async () => {
+    // Svaret kommer aldrig, så sidan stannar i laddningsläget.
+    await openOrder((() => new Promise<Response>(() => {})) as unknown as Handler)
+
+    expect(await screen.findByText('Hämtar ordern…')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tillbaka till ordrarna' })).toBeInTheDocument()
   })
 
   it('en order som inte finns visar att den inte finns', async () => {

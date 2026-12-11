@@ -8,7 +8,7 @@ namespace Returspar.IntegrationTests;
 public class OrderDetailTests(PostgresApiFactory factory) : IClassFixture<PostgresApiFactory>
 {
     private const string Customer = TestOrders.Customer;
-    private const string OtherCompany = "kund@bergsbruk.example";
+    private const string OtherCompany = TestOrders.OtherCompany;
 
     [Fact]
     public async Task En_order_med_fyra_lager_visar_serienummer_status_och_beslut_for_alla()
