@@ -31,6 +31,28 @@ public class LoginTests(PostgresApiFactory factory) : IClassFixture<PostgresApiF
         Assert.Equal(expectedRole, user.GetProperty("role").GetString());
     }
 
+    // #87: headern visar kundens företag. Tekniker och centrumchef hör inte till något kundföretag.
+    [Theory]
+    [InlineData("kund@nordverk.example", "Nordverk AB")]
+    [InlineData("tekniker1@returspar.example", null)]
+    [InlineData("chef@returspar.example", null)]
+    public async Task Inloggad_anvandare_far_sitt_foretag(string email, string? expectedCompany)
+    {
+        var client = factory.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login",
+            new { email, password = PostgresApiFactory.SeedPassword });
+        var tokens = await login.Content.ReadFromJsonAsync<JsonElement>();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", tokens.GetProperty("accessToken").GetString());
+
+        var me = await client.GetAsync("/api/auth/me");
+
+        Assert.Equal(HttpStatusCode.OK, me.StatusCode);
+        var user = await me.Content.ReadFromJsonAsync<JsonElement>();
+        var company = user.GetProperty("customerName");
+        Assert.Equal(expectedCompany, company.ValueKind == JsonValueKind.Null ? null : company.GetString());
+    }
+
     [Fact]
     public async Task Fel_losenord_och_okand_epost_ger_samma_svar()
     {

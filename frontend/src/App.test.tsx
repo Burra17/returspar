@@ -1,5 +1,5 @@
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -25,11 +25,14 @@ function renderApp(path: string) {
   )
 }
 
-type Handler = (init: RequestInit | undefined) => Response
+type Handler = (init: RequestInit | undefined) => Response | Promise<Response>
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const tokens = (access: string, refresh: string) =>
   json({ accessToken: access, expiresAt: '2099-01-01T00:00:00Z', refreshToken: refresh })
-const user = (role = 'Kund') => json({ id: '1', email: 'x@example', role, customerId: null })
+const user = (role = 'Kund', customerName: string | null = null) =>
+  json({ id: '1', email: 'x@example', role, customerId: null, customerName })
+// Ett anrop som aldrig får svar, för att se vad sidan visar medan den väntar.
+const never = () => new Promise<Response>(() => {})
 const bearer = (init: RequestInit | undefined) =>
   (init?.headers as Record<string, string> | undefined)?.Authorization
 
@@ -62,6 +65,7 @@ async function logIn() {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   sessionStorage.clear()
 })
@@ -122,6 +126,57 @@ describe('US-4.1 Logga in', () => {
     renderApp('/ordrar')
 
     expect(screen.getByRole('button', { name: 'Logga in' })).toBeInTheDocument()
+  })
+})
+
+describe('#87 Designgrund', () => {
+  it('inloggningssidan vacker API:t medan anvandaren skriver', async () => {
+    const api = fakeApi({ '/health': () => json({ status: 'ok' }) })
+    renderApp('/login')
+
+    await waitFor(() => expect(api.callsTo('/health')).toBeGreaterThan(0))
+  })
+
+  it('langsam inloggning forklarar efter 3 sekunder att servern startar', async () => {
+    fakeApi({ '/api/auth/login': never })
+    renderApp('/login')
+    const u = userEvent.setup()
+    await u.type(screen.getByLabelText('E-post'), 'kund@nordverk.example')
+    await u.type(screen.getByLabelText('Lösenord'), 'ett-langt-losenord')
+    // Den falska klockan styr bara väntan efter klicket.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    fireEvent.click(screen.getByRole('button', { name: 'Logga in' }))
+
+    act(() => vi.advanceTimersByTime(2900))
+    expect(screen.queryByText(/Servern startar/)).not.toBeInTheDocument()
+
+    act(() => vi.advanceTimersByTime(200))
+    expect(screen.getByText(/Servern startar/)).toBeInTheDocument()
+  })
+
+  it('headern visar kundens foretag och leder till startvyn', async () => {
+    fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user('Kund', 'Nordverk AB'),
+      '/api/orders': () => json([]),
+    })
+    renderApp('/login')
+
+    await logIn()
+
+    const header = await screen.findByRole('banner')
+    expect(within(header).getByText('Nordverk AB')).toBeInTheDocument()
+    expect(within(header).getByRole('link', { name: 'Returspår' })).toHaveAttribute('href', '/ordrar')
+  })
+
+  it('laddning visas som status sa att skarmlasare laser upp den', async () => {
+    fakeApi({ '/api/auth/login': () => tokens('a', 'r'), '/api/auth/me': () => user(), '/api/orders': never })
+    renderApp('/login')
+
+    await logIn()
+
+    const statuses = await screen.findAllByRole('status')
+    expect(statuses.some((s) => s.textContent?.includes('Laddar ordrar'))).toBe(true)
   })
 })
 
