@@ -80,7 +80,7 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
     }
 
     [Fact]
-    public async Task Lager_som_en_kollega_ager_ger_403_med_vem_som_ager_det()
+    public async Task MB7_en_kollegas_lager_ger_403_med_vem_som_ager_det_och_agaren_ar_oforandrad()
     {
         var ids = await factory.CreateAndReceiveAsync(["Q-5A"]);
         var colleague = await factory.CreateLoggedInClientAsync(Colleague);
@@ -92,6 +92,9 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains(Colleague, problem.GetProperty("detail").GetString());
+        await using var db = DirectDb.Context(factory);
+        Assert.Equal(await factory.UserIdAsync(Colleague),
+            (await db.Set<Bearing>().SingleAsync(b => b.Id == ids["Q-5A"])).OwnerId);
     }
 
     [Fact]
@@ -138,7 +141,7 @@ public class WorkQueueTests(PostgresApiFactory factory) : IClassFixture<Postgres
     [Theory]
     [InlineData(Customer)]
     [InlineData("chef@returspar.example")]
-    public async Task Bara_tekniker_ser_kon_och_far_starta(string email)
+    public async Task MB7_bara_tekniker_ser_kon_och_far_starta(string email)
     {
         var ids = await factory.CreateAndReceiveAsync(["Q-7A-" + email[..4]]);
         var client = await factory.CreateLoggedInClientAsync(email);

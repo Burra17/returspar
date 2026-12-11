@@ -206,6 +206,7 @@ Integrationstesterna som bevisar att det som ska nekas nekas. Varje rad läggs t
 | [MB-4](https://github.com/Burra17/returspar/issues/40) | Ett nytt beslut på ett lager som är *Skrotad* eller *Skickad tillbaka* ger 409. `DELETE` på beslut eller status ger 405. Beslutet och statusen är oförändrade | `HistoryTests.MB4_ett_avslutat_lager_ger_409_vid_nytt_beslut_och_ar_oforandrat`, `HistoryTests.MB4_det_finns_ingen_adress_for_att_ta_bort_historiken` |
 | [MB-5](https://github.com/Burra17/returspar/issues/41) | En order med ett annat företag och en egen status sparas ändå på kundens företag med lagren *Registrerad*. Kund och centrumchef får 403 på teknikerns adress för beslut | `CreateOrderTests.MB5_ordern_hor_till_mitt_foretag_och_lagren_ar_registrerade_oavsett_anropet`, `RecordDecisionTests.MB5_bara_tekniker_far_fatta_beslut` |
 | [MB-6](https://github.com/Burra17/returspar/issues/42) | Det sjätte inloggningsförsöket inom en minut ger 429. Fem fel lösenord låser kontot | `RateLimitTests.Sjatte_inloggningen_inom_en_minut_svarar_429_med_Retry_After`, `LockoutTests.Efter_fem_fel_losenord_ar_kontot_last_och_svaret_detsamma` |
+| [MB-7](https://github.com/Burra17/returspar/issues/44) | En tekniker som startar en kollegas lager får 403, och ägaren är oförändrad. Kund och centrumchef får 403 på start. Flytten via `assignee` testas med US-3.5 | `WorkQueueTests.MB7_en_kollegas_lager_ger_403_med_vem_som_ager_det_och_agaren_ar_oforandrad`, `WorkQueueTests.MB7_bara_tekniker_ser_kon_och_far_starta` |
 
 ## API-endpoints
 
@@ -230,7 +231,7 @@ annan kund, 409 = otillåten statusändring, 429 = för många försök.
 | POST | `/api/bearings/{id}/start` | Tekniker | 200, 403 (ägs av annan), 409 (fel status eller samtidig start) | US-2.4 |
 | POST | `/api/bearings/{id}/decisions` | Tekniker (ägaren) | 201, 400 (skadeklass saknas, avvikelse utan motivering, Skrota eller Reparera utan skadetyp), 403 (ägs av annan eller inte startat), 409 (redan beslutat) | US-2.2, US-2.3, MB-3, MB-4, MB-5 |
 | POST | `/api/bearings/{id}/status` | Tekniker (ägaren) | 200 med lagret och `statusChangedAt`, 400 (steg saknas eller är okänt), 403 (ägs av annan eller inte startat), 404, 409 (steget följer inte statusflödet eller beslutet, eller samtidig flytt) | US-2.6, MB-3 |
-| PUT | `/api/bearings/{id}/assignee` | Centrumchef | 200, 400, 403, 404, 409 | US-3.5, MB-7 |
+| PUT | `/api/bearings/{id}/assignee` | Centrumchef (kommer med US-3.5, inte byggd) | 200, 400, 403, 404, 409 | US-3.5, MB-7 |
 | GET | `/api/dashboard` | Centrumchef. Kund och tekniker får 403 | 200 med `leadTime`: medianen i dagar från *Mottagen* till beslut och till *Skickad tillbaka* för de senaste 30 dagarna, med antal lager. `medianDays` är null under tre lager. US-3.2–3.4 lägger till andel renoverade, sparat stål och lager som legat länge. `?days=` kommer när en story behöver en annan period (UC-5 2a) | US-3.1, US-3.2, US-3.3, US-3.4, MB-2 |
 
 Ingen endpoint tar bort ett beslut eller en statusändring (MB-4). `CustomerId`, `Status` och `Decision` tas aldrig
