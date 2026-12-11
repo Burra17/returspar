@@ -39,6 +39,9 @@ public sealed class OrderService(
             .ToList();
     }
 
+    public Task<OrderDetailResponse?> GetOrderAsync(int id, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
     public async Task<CreateOrderResponse> CreateAsync(
         int customerId, string userId, CreateOrderRequest request, CancellationToken cancellationToken)
     {

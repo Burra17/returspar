@@ -16,6 +16,18 @@ public sealed class OrdersController(IOrderService orders) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<OrderSummaryResponse>>> GetAll(CancellationToken cancellationToken) =>
         Ok(await orders.GetOrdersAsync(cancellationToken));
 
+    // US-1.3. Bara kunder än så länge (teknikern har mottagningen, chefen får sina vyer med Epic 3).
+    // Ett annat företags order ger 404, som om den inte fanns (UC-4 3a, MB-1).
+    [HttpGet("{id:int}")]
+    [Authorize(Roles = Roles.Customer)]
+    public async Task<ActionResult<OrderDetailResponse>> Get(int id, CancellationToken cancellationToken)
+    {
+        var order = await orders.GetOrderAsync(id, cancellationToken);
+        return order is null
+            ? Problem(statusCode: StatusCodes.Status404NotFound, detail: "Ordern finns inte")
+            : Ok(order);
+    }
+
     // US-1.1. Bara kunder. Företaget och användaren kommer från den verifierade token, aldrig från anropet (MB-5).
     [HttpPost]
     [Authorize(Roles = Roles.Customer)]
@@ -31,7 +43,6 @@ public sealed class OrdersController(IOrderService orders) : ControllerBase
 
         var created = await orders.CreateAsync(customerId, userId, request, cancellationToken);
 
-        // Adressen till ordern. GET /api/orders/{id} kommer med US-1.3.
-        return Created($"/api/orders/{created.Id}", created);
+        return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
     }
 }
