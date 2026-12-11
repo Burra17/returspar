@@ -12,6 +12,8 @@ public sealed record InspectionResponse(
     string CustomerName,
     string OrderNumber,
     string Status,
+    // När lagret fick sin nuvarande status (US-2.6), från historiken.
+    DateTimeOffset StatusChangedAt,
     DateTimeOffset? ReceivedAt,
     DateTimeOffset? StartedAt,
     // Sidan jämför med den inloggade teknikerns id och visar bara formuläret för ägaren.

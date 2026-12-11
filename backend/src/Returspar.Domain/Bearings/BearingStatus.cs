@@ -8,4 +8,7 @@ public enum BearingStatus
     Received,
     Missing,
     Inspected,
+    InProgress,
+    ReturnedToCustomer,
+    Scrapped,
 }

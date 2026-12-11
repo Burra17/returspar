@@ -658,7 +658,7 @@ describe('US-2.4 Arbetskö', () => {
     startedAt,
   })
   const queue = (mine: ReturnType<typeof card>[], waiting: ReturnType<typeof card>[]) =>
-    json({ mine, waiting })
+    json({ mine, waiting, inProgress: [] })
 
   // Inloggad tekniker på arbetskön.
   async function openQueue(handlers: Record<string, Handler>) {
@@ -764,6 +764,7 @@ describe('US-2.2 Registrera beslut', () => {
     customerName: 'Nordverk AB',
     orderNumber: 'RO-1001',
     status: 'Received',
+    statusChangedAt: '2026-12-05T08:00:00Z',
     receivedAt: '2026-12-05T08:00:00Z',
     startedAt: '2026-12-10T09:12:00Z',
     ownerId: '1',
@@ -783,7 +784,7 @@ describe('US-2.2 Registrera beslut', () => {
     const api = fakeApi({
       '/api/auth/login': () => tokens('a', 'r'),
       '/api/auth/me': () => user('Tekniker'),
-      'GET /api/bearings/queue': () => json({ mine: [card], waiting: [] }),
+      'GET /api/bearings/queue': () => json({ mine: [card], waiting: [], inProgress: [] }),
       'GET /api/bearings/7': () => json(bearing()),
       ...handlers,
     })
@@ -916,16 +917,28 @@ describe('US-2.2 Registrera beslut', () => {
     expect(screen.queryByRole('button', { name: 'Spara beslut' })).not.toBeInTheDocument()
   })
 
-  it('ett lager med beslut visar status och inget formular', async () => {
+  it('ett lager med beslut visar beslutet och inget formular', async () => {
     await openInspection({
       'GET /api/bearings/7': () =>
         json(
-          bearing({ status: 'Inspected', currentDecision: { id: 1, damageClass: 2, outcome: 'Refurbish' } }),
+          bearing({
+            status: 'Inspected',
+            currentDecision: {
+              id: 1,
+              damageClass: 2,
+              outcome: 'Refurbish',
+              damageTypes: [],
+              deviationReason: null,
+              customerComment: null,
+              internalComment: null,
+              decidedAt: '2026-12-10T10:00:00Z',
+            },
+          }),
         ),
     })
 
     expect(screen.getByText(/Status: Inspekterad/)).toBeInTheDocument()
-    expect(screen.getByText(/Beslutet är redan fattat/)).toBeInTheDocument()
+    expect(screen.getByText(/Beslut: Renovera/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Spara beslut' })).not.toBeInTheDocument()
   })
   it('fel fran api visas och teknikern stannar kvar', async () => {
@@ -939,5 +952,135 @@ describe('US-2.2 Registrera beslut', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Lagret ägs av tekniker2@returspar.example.')
     expect(screen.getByRole('heading', { name: 'Inspektion SN-7' })).toBeInTheDocument()
+  })
+})
+
+describe('US-2.6 Flytta lagret genom stegen', () => {
+  const workCard = {
+    bearingId: 8,
+    serialNumber: 'SN-8',
+    bearingTypeName: '6205 Spårkullager',
+    customerName: 'Nordverk AB',
+    orderNumber: 'RO-1001',
+    status: 'Inspected',
+    statusChangedAt: '2026-12-09T10:00:00Z',
+    daysInStatus: 1,
+  }
+  const decision = (outcome: string) => ({
+    id: 1,
+    damageClass: outcome === 'Scrap' ? 4 : 1,
+    outcome,
+    damageTypes: outcome === 'Scrap' ? ['Cracking'] : [],
+    deviationReason: null,
+    customerComment: null,
+    internalComment: null,
+    decidedAt: '2026-12-09T10:00:00Z',
+  })
+  const bearing = (status: string, outcome: string) => ({
+    id: 8,
+    serialNumber: 'SN-8',
+    size: '25x52x15 mm',
+    bearingTypeName: '6205 Spårkullager',
+    customerName: 'Nordverk AB',
+    orderNumber: 'RO-1001',
+    status,
+    statusChangedAt: '2026-12-09T10:00:00Z',
+    receivedAt: '2026-12-05T08:00:00Z',
+    startedAt: '2026-12-08T09:00:00Z',
+    ownerId: '1',
+    ownerEmail: 'tekniker1@returspar.example',
+    receiptComment: null,
+    currentDecision: decision(outcome),
+  })
+
+  // Inloggad tekniker som öppnar ett lager från Mina i arbete i kön.
+  async function openBearing(handlers: Record<string, Handler>) {
+    const api = fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user('Tekniker'),
+      'GET /api/bearings/queue': () => json({ mine: [], waiting: [], inProgress: [workCard] }),
+      ...handlers,
+    })
+    renderApp('/login')
+    await logIn()
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('button', { name: 'Öppna SN-8' }))
+    await screen.findByRole('heading', { name: 'Inspektion SN-8' })
+    return { api, u }
+  }
+
+  it('mina i arbete visar lagret med status och dagar i steget', async () => {
+    fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user('Tekniker'),
+      'GET /api/bearings/queue': () => json({ mine: [], waiting: [], inProgress: [workCard] }),
+    })
+    renderApp('/login')
+    await logIn()
+
+    const section = await screen.findByRole('region', { name: 'Mina i arbete' })
+    const card = within(section).getByRole('listitem')
+    expect(card).toHaveTextContent('SN-8')
+    expect(card).toHaveTextContent('Inspekterad')
+    expect(card).toHaveTextContent('1 dag')
+  })
+
+  it('renovera: starta arbete ger under arbete och sedan skicka tillbaka', async () => {
+    const { api, u } = await openBearing({
+      'GET /api/bearings/8': () => json(bearing('Inspected', 'Refurbish')),
+      'POST /api/bearings/8/status': () => json(bearing('InProgress', 'Refurbish')),
+    })
+
+    expect(screen.getByText(/Beslut: Renovera/)).toBeInTheDocument()
+    expect(screen.getByText(/Status: Inspekterad sedan/)).toBeInTheDocument()
+    // Kort månad utan punkt, som i Q7: 9 dec 11:00.
+    expect(screen.getByText(/Status: Inspekterad sedan/)).not.toHaveTextContent('dec.')
+    expect(screen.queryByRole('button', { name: 'Skrota' })).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Starta arbete' }))
+
+    expect(await screen.findByText(/Status: Under arbete/)).toBeInTheDocument()
+    expect(api.bodySentTo('POST /api/bearings/8/status')).toEqual({ status: 'InProgress' })
+    expect(screen.getByRole('button', { name: 'Skicka tillbaka' })).toBeInTheDocument()
+  })
+
+  it('skicka tillbaka kraver en bekraftelse och avslutar lagret', async () => {
+    const { api, u } = await openBearing({
+      'GET /api/bearings/8': () => json(bearing('InProgress', 'Refurbish')),
+      'POST /api/bearings/8/status': () => json(bearing('ReturnedToCustomer', 'Refurbish')),
+    })
+
+    await u.click(screen.getByRole('button', { name: 'Skicka tillbaka' }))
+    expect(api.callsTo('POST /api/bearings/8/status')).toBe(0)
+    await u.click(screen.getByRole('button', { name: 'Bekräfta: Skicka tillbaka' }))
+
+    expect(await screen.findByText(/Status: Skickad tillbaka/)).toBeInTheDocument()
+    expect(api.bodySentTo('POST /api/bearings/8/status')).toEqual({ status: 'ReturnedToCustomer' })
+    expect(screen.queryByRole('button', { name: /Skicka tillbaka/ })).not.toBeInTheDocument()
+  })
+
+  it('skrota gar direkt till skrotad efter en bekraftelse', async () => {
+    const { api, u } = await openBearing({
+      'GET /api/bearings/8': () => json(bearing('Inspected', 'Scrap')),
+      'POST /api/bearings/8/status': () => json(bearing('Scrapped', 'Scrap')),
+    })
+
+    expect(screen.queryByRole('button', { name: 'Starta arbete' })).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Skrota' }))
+    await u.click(screen.getByRole('button', { name: 'Bekräfta: Skrota' }))
+
+    expect(await screen.findByText(/Status: Skrotad/)).toBeInTheDocument()
+    expect(api.bodySentTo('POST /api/bearings/8/status')).toEqual({ status: 'Scrapped' })
+  })
+
+  it('fel fran api visas', async () => {
+    const { u } = await openBearing({
+      'GET /api/bearings/8': () => json(bearing('Inspected', 'Refurbish')),
+      'POST /api/bearings/8/status': () =>
+        json({ status: 409, detail: 'Lagret SN-8 har redan status InProgress.' }, 409),
+    })
+
+    await u.click(screen.getByRole('button', { name: 'Starta arbete' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Lagret SN-8 har redan status InProgress.')
   })
 })
