@@ -106,3 +106,27 @@ Testnamn skrivs på svenska utan å, ä och ö, så att de matchar acceptanskrit
 - **Hemligheter:** kopplingssträngen till Neon och `Jwt__Key` (slumpad av Render) finns bara i Renders miljövariabler, och deploy hooks bara i GitHub Secrets (`RENDER_DEPLOY_HOOK_API`, `RENDER_DEPLOY_HOOK_WEB`).
 - **Varför Postgres och inte SQL Server:** Renders gratisnivå har 512 MB minne, och SQL Server kräver 2 GB. Läraren godkände Postgres för Del B.
 - **Obs:** API:t somnar efter 15 minuter utan trafik. Första anropet efter det tar 30–60 sekunder. Frontenden sover aldrig.
+
+### Mätvärden
+
+De tre mätvärdena från [docs/06](docs/06-teknisk-plan.md#mätvärden), uppmätta i den driftsatta appen den 11 december 2026 med testdatan ovan.
+
+![Översikten på Render med de tre mätvärdena](docs/matvarden/oversikt-render-2026-12-11.png)
+
+| Mätvärde | Uppmätt | Mål | Nått? |
+|---|---|---|---|
+| Ledtid från mottaget till beslut | **2,5 dagar** (median, 10 lager). Till *Skickad tillbaka*: 6,0 dagar (5 lager) | Median under 5 arbetsdagar, synlig varje vecka | Ja, med testdata |
+| Statusfrågor som kunden löser själv | **50 %** (2 av 4 ordrar följdes i appen) | Minst 80 % av ordrarna | Nej |
+| Sparat stål | **Nordverk AB 1,7 kg** (nov 2026), **Bergsbruket AB 0,7 kg** (dec 2026) | Per kund och månad utan handräkning, och stämmer med testdatan | Ja |
+
+**Metod**
+
+1. **Ledtid:** översikten räknar medianen av tiden från lagrets första *Mottagen* till första *Inspekterad*, för lager som fått beslut de senaste 30 dagarna, ur statushistoriken. Under tre lager visas "För lite data".
+2. **Statusfrågor:** varje gång en kund öppnar en order eller ett lager sparas en öppning. Andelen är ordrar som kunden öppnat efter att ett lager togs emot, av ordrar med ett lager mottaget de senaste 30 dagarna, avrundat nedåt. Vid mätningen loggade jag in som kund på båda företagen och öppnade två av ordrarna, för att se att talet rör sig som det ska.
+3. **Sparat stål:** 0,7 × lagertypens vikt för renoverade lager som skickats tillbaka, per kund och månad i svensk tid. Siffrorna stämmer med demodatan: Nordverk har två lager om 1,05 kg och två om 0,13 kg (0,7 × 2,36 = 1,65 kg), Bergsbruket ett lager om 1,05 kg (0,74 kg). Integrationstesterna prövar samma regel med en lagertyp om 10 kg.
+
+**Begränsningar**
+
+- Allt är testdata som jag själv skapat, och perioden är några dagar. Siffrorna visar att mätningen fungerar i drift, inte hur ett riktigt center presterar.
+- Mätvärde 2 är en approximation: appen ser inte telefonsamtal. 50 % betyder här bara att jag öppnade två av fyra ordrar. Hos en riktig kund skulle man räkna samtal till kundtjänst före och efter, se reflektionen.
+- Ledtiden räknas i kalenderdagar, medan målet är arbetsdagar. Med 2,5 dagar spelar det ingen roll här.
