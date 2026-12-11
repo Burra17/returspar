@@ -309,7 +309,7 @@ Kunden bad om besparingen i svar 6 och 8 i [02](02-kundfragor.md). Den är mätv
 
 **Ska nekas:**
 - [ ] **Givet** att jag är inloggad som kund på företag A **när** jag anropar `GET /api/orders/{id}` för en order hos företag B **så** svarar API:t 404, inte 403, så att det inte syns att ordern finns.
-- [ ] **Givet** samma sak för ett lager **när** jag anropar `GET /api/bearings/{id}` **så** svarar API:t 404.
+- [ ] **Givet** samma sak för ett lager **när** jag anropar `GET /api/orders/{orderId}/bearings/{id}` **så** svarar API:t 404. Teknikerns adress `GET /api/bearings/{id}` ger kunden 403.
 
 Issue: [#37](https://github.com/Burra17/returspar/issues/37) · Use case: UC-4
 
