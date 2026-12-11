@@ -14,10 +14,11 @@ internal static class TestOrders
     public const string Colleague = "tekniker2@returspar.example";
     public const string Manager = "chef@returspar.example";
 
-    // Kunden skickar en order och teknikern tar emot de angivna lagren (alla om inget anges).
-    // Svarar med lagrens id per serienummer.
+    // Kunden skickar en order och teknikern tar emot de angivna lagren (alla om inget anges), plus lager i
+    // paketet som inte stod på ordern. Svarar med lagrens id per serienummer.
     public static async Task<Dictionary<string, int>> CreateAndReceiveAsync(
-        this PostgresApiFactory factory, string[] serials, string[]? receivedSerials = null)
+        this PostgresApiFactory factory, string[] serials, string[]? receivedSerials = null,
+        string[]? unannouncedSerials = null)
     {
         var customer = await factory.CreateLoggedInClientAsync(Customer);
         var created = await customer.PostAsJsonAsync("/api/orders", new
@@ -34,9 +35,21 @@ internal static class TestOrders
             .ToDictionary(b => b.GetProperty("serialNumber").GetString()!, b => b.GetProperty("id").GetInt32());
         var received = (receivedSerials ?? serials).Select(s => ids[s]).ToArray();
         var response = await tech.PostAsJsonAsync($"/api/orders/{order.GetProperty("id").GetInt32()}/receive",
-            new { receivedBearingIds = received, extraBearings = Array.Empty<object>() });
+            new
+            {
+                receivedBearingIds = received,
+                extraBearings = (unannouncedSerials ?? []).Select(s =>
+                    new { bearingTypeId = 1, size = "25x52x15 mm", serialNumber = s, comment = "Låg överst" }),
+            });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return ids;
+        if (unannouncedSerials is null)
+        {
+            return ids;
+        }
+
+        order = await tech.GetFromJsonAsync<JsonElement>($"/api/orders/by-number/{orderNumber}");
+        return order.GetProperty("bearings").EnumerateArray()
+            .ToDictionary(b => b.GetProperty("serialNumber").GetString()!, b => b.GetProperty("id").GetInt32());
     }
 
     // Ett mottaget lager som teknikern med den e-posten har startat. Svarar med lagrets id.

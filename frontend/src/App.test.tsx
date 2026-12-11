@@ -1328,3 +1328,64 @@ describe('US-1.4 Se beslut, skäl och tidslinje för ett lager', () => {
     expect(screen.getByRole('link', { name: 'Tillbaka till ordern' })).toBeInTheDocument()
   })
 })
+
+describe('US-3.1 Medianledtid', () => {
+  const dashboard = (toDecision: object, toReturned: object) =>
+    json({ leadTime: { periodDays: 30, toDecision, toReturned } })
+
+  // Inloggad centrumchef som landar på översikten.
+  async function openOverview(handler: Handler) {
+    const api = fakeApi({
+      '/api/auth/login': () => tokens('a', 'r'),
+      '/api/auth/me': () => user('Centrumchef'),
+      'GET /api/dashboard': handler,
+    })
+    renderApp('/login')
+    await logIn()
+    expect(await screen.findByRole('heading', { name: 'Översikt' })).toBeInTheDocument()
+    return api
+  }
+
+  it('visar medianen till beslut och till skickad tillbaka med antal lager', async () => {
+    await openOverview(() => dashboard({ medianDays: 3, count: 5 }, { medianDays: 6.25, count: 3 }))
+
+    const toDecision = await screen.findByRole('region', { name: 'Ledtid, mottaget till beslut' })
+    expect(toDecision).toHaveTextContent('3,0 dagar')
+    expect(toDecision).toHaveTextContent('median senaste 30 dagarna, 5 lager')
+    const toReturned = screen.getByRole('region', { name: 'Mottaget till skickad tillbaka' })
+    expect(toReturned).toHaveTextContent('6,3 dagar')
+    expect(toReturned).toHaveTextContent('3 lager')
+  })
+
+  it('for lite data visas for varje matt for sig', async () => {
+    await openOverview(() => dashboard({ medianDays: 2, count: 4 }, { medianDays: null, count: 1 }))
+
+    expect(await screen.findByRole('region', { name: 'Ledtid, mottaget till beslut' })).toHaveTextContent(
+      '2,0 dagar',
+    )
+    expect(screen.getByRole('region', { name: 'Mottaget till skickad tillbaka' })).toHaveTextContent(
+      'För lite data',
+    )
+  })
+
+  it('visar att oversikten hamtas', async () => {
+    await openOverview((() => new Promise(() => {})) as unknown as Handler)
+
+    expect(await screen.findByText('Hämtar översikten…')).toBeInTheDocument()
+  })
+
+  it('fel vid hamtning kan forsokas igen', async () => {
+    let calls = 0
+    const api = await openOverview(() =>
+      ++calls === 1
+        ? json({ status: 500 }, 500)
+        : dashboard({ medianDays: 3, count: 5 }, { medianDays: null, count: 0 }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kunde inte hämta översikten')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Försök igen' }))
+
+    expect(await screen.findByText('3,0 dagar')).toBeInTheDocument()
+    expect(api.callsTo('GET /api/dashboard')).toBe(2)
+  })
+})

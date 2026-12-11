@@ -4,11 +4,12 @@ import { AuthProvider } from './auth/AuthProvider'
 import { LoginPage } from './auth/LoginPage'
 import { RequireRole } from './auth/RequireRole'
 import { InspectionPage } from './inspection/InspectionPage'
+import { OverviewPage } from './dashboard/OverviewPage'
 import { BearingPage } from './orders/BearingPage'
 import { NewOrderPage } from './orders/NewOrderPage'
 import { OrderPage } from './orders/OrderPage'
 import { OrderListPage } from './orders/OrderListPage'
-import { OverviewPage, WorkQueuePage } from './pages/StartPages'
+import { WorkQueuePage } from './pages/StartPages'
 import { ReceivingPage } from './receiving/ReceivingPage'
 
 export default function App() {
