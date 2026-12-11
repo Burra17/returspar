@@ -194,6 +194,17 @@ Hur detta prövas mot den driftsatta appen dokumenteras i `docs/sakerhet` i Del 
 - **Gränsfall** för tider, till exempel att en refresh token fungerar efter 6 dagar men inte efter 8 (med `FakeTimeProvider`).
 - CI kör alla tester på varje PR. En röd PR mergas inte.
 
+### Missbruksberättelser och deras tester
+
+Integrationstesterna som bevisar att det som ska nekas nekas. Varje rad läggs till i PR:en som stänger berättelsen.
+
+| Berättelse | Det som nekas | Tester |
+|---|---|---|
+| [MB-1](https://github.com/Burra17/returspar/issues/37) | Ett annat företags order eller lager ger 404. Teknikerns adress för lagret ger kunden 403 | `OrderDetailTests.MB1_ett_annat_foretags_order_ger_404`, `CustomerBearingTests.MB1_ett_annat_foretags_lager_ger_404`, `CustomerBearingTests.MB1_kunden_far_403_pa_teknikerns_adress_for_lagret` |
+| [MB-2](https://github.com/Burra17/returspar/issues/38) | Kundens svar saknar interna fält. Översikten ger kunden 403 | `OrderDetailTests.MB2_svaret_har_inga_interna_falt`, `CustomerBearingTests.MB2_svaret_saknar_intern_kommentar_motivering_och_tekniker`, `DashboardTests.MB2_kund_och_tekniker_far_403` |
+| [MB-3](https://github.com/Burra17/returspar/issues/39) | En kollegas lager ger 403, och beslutet och statusen är oförändrade | `RecordDecisionTests.MB3_en_kollegas_lager_ger_403_och_beslutet_ar_oforandrat`, `RecordDecisionTests.MB3_en_kollegas_lager_med_beslut_ger_403_och_beslutet_ar_oforandrat`, `MoveBearingTests.MB3_en_kollegas_lager_ger_403_och_ar_oforandrat`, `MoveBearingTests.MB3_en_kollegas_lager_ger_403_aven_utan_steg` |
+| [MB-6](https://github.com/Burra17/returspar/issues/42) | Det sjätte inloggningsförsöket inom en minut ger 429. Fem fel lösenord låser kontot | `RateLimitTests.Sjatte_inloggningen_inom_en_minut_svarar_429_med_Retry_After`, `LockoutTests.Efter_fem_fel_losenord_ar_kontot_last_och_svaret_detsamma` |
+
 ## API-endpoints
 
 Alla svar på fel följer ProblemDetails. 401 = inte inloggad, 403 = fel roll eller ett lager som en annan tekniker äger, 404 = finns inte *eller* hör till en
