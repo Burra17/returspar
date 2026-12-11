@@ -182,6 +182,7 @@ Samma grund som i vecka 4, Övning 1–13:
 - **CORS** bara för frontendens origin. Säkerhetsheaders (`nosniff`, `X-Frame-Options: DENY` med flera) på alla svar.
 - **Tokens i webbläsaren**: access token bara i minnet, refresh token i `sessionStorage` så att en omladdning av sidan inte loggar ut. Ingen av dem i `localStorage`, så de försvinner när fliken stängs.
 - **Rollen sätts aldrig från requesten.** Appen har ingen registrering: kontona och deras roller skapas av seedern.
+- **Demodata** (#49): med `Seed:DemoData=true` (compose och Render) skapar en andra seeder fyra påhittade ordrar med lager i alla statusar, genom domänens egna metoder så att historiken och besluten följer reglerna. Den känner igen sina ordrar på kundreferensen `DEMO-` och körs bara en gång. Av som standard, så att integrationstesterna börjar med en tom databas. Ett fel i den loggas och stoppar inte API:t.
 
 Hur detta prövas mot den driftsatta appen dokumenteras i `docs/sakerhet` i Del B.
 

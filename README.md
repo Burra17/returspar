@@ -30,12 +30,26 @@ Påhittade konton för att prova den driftsatta appen. Alla har lösenordet **`R
 | E-post | Roll | Kundföretag | Startvy |
 |---|---|---|---|
 | `kund@nordverk.example` | Kund | Nordverk AB | Mina ordrar |
+| `kund2@nordverk.example` | Kund (kollega på samma företag) | Nordverk AB | Mina ordrar |
 | `kund@bergsbruk.example` | Kund | Bergsbruket AB | Mina ordrar |
 | `tekniker1@returspar.example` | Tekniker | – | Arbetskö |
 | `tekniker2@returspar.example` | Tekniker | – | Arbetskö |
 | `chef@returspar.example` | Centrumchef | – | Översikt |
 
 Kontona skapas när API:t startar, om de saknas. Lösenordet kommer från `Seed:Password` (miljövariabeln `Seed__Password` på Render, `SEED_PASSWORD` i `.env` lokalt). API:t sover efter 15 minuter, så första inloggningen kan ta upp till en minut.
+
+### Testdata
+
+När `Seed:DemoData` är `true` (satt i `compose.yaml` och på Render) skapar API:t fyra påhittade ordrar första gången det startar. Tiderna ligger bakåt från den dagen, så kön, översikten och tidslinjen har något att visa:
+
+| Order (kundreferens) | Företag | Innehåll |
+|---|---|---|
+| `DEMO-1001` | Nordverk AB | Skickad dagen före första starten, två lager *Registrerad* |
+| `DEMO-1002` | Nordverk AB | Ett lager i varje steg: *Mottagen* (i kön), *Under arbete* (tekniker1), *Inspekterad* (tekniker2), *Skrotad*, *Saknas*, och ett som inte stod på ordern |
+| `DEMO-1003` | Nordverk AB | Fyra lager *Skickad tillbaka*, beslutade efter 1, 2, 4 och 6 dagar |
+| `DEMO-2001` | Bergsbruket AB | *Mottagen*, *Inspekterad* och *Skickad tillbaka* |
+
+Allt skapas genom domänens egna metoder, så historiken och besluten blir som när en tekniker använder appen. Ordrarna känns igen på `DEMO-` och skapas bara en gång. Ett fel i demodatan loggas men stoppar inte API:t. Integrationstesterna startar utan demodatan, utom `DemoSeedTests` som prövar just den.
 
 ### Kör lokalt med Docker
 
@@ -64,6 +78,7 @@ docker compose up -d db
 dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5433;Database=returspar;Username=returspar;Password=<samma som i .env>" --project backend/src/Returspar.Api
 dotnet user-secrets set "Jwt:Key" "<minst 32 slumpade byte>" --project backend/src/Returspar.Api
 dotnet user-secrets set "Seed:Password" "<minst 12 tecken>" --project backend/src/Returspar.Api
+dotnet user-secrets set "Seed:DemoData" true --project backend/src/Returspar.Api # valfritt, se Testdata
 dotnet run --project backend/src/Returspar.Api
 ```
 

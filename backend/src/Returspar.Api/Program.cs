@@ -34,6 +34,7 @@ app.UseForwardedHeadersBehindProxy();
 // så två instanser kan inte migrera samtidigt.
 app.Services.MigrateDatabase();
 await app.Services.SeedTestAccountsAsync(app.Configuration);
+await app.Services.SeedDemoDataAsync(app.Configuration);
 
 if (app.Environment.IsDevelopment())
 {
