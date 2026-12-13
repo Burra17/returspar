@@ -124,6 +124,13 @@ table {
   border-collapse: collapse;
 }
 
+/* Tal i tabeller står till höger med lika breda siffror, så att de hamnar rakt under varandra (#93). */
+th.number,
+td.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* På smala skärmar rullar tabellen i sidled i en ram i stället för att göra sidan bredare. På dator bryts texten som vanligt (#89). */
 .table-scroll {
   overflow-x: auto;
