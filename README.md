@@ -129,5 +129,5 @@ De tre mätvärdena från [docs/06](docs/06-teknisk-plan.md#mätvärden), uppmä
 **Begränsningar**
 
 - Allt är testdata som jag själv skapat, och perioden är några dagar. Siffrorna visar att mätningen fungerar i drift, inte hur ett riktigt center presterar.
-- Mätvärde 2 är en approximation: appen ser inte telefonsamtal. 50 % betyder här bara att jag öppnade två av fyra ordrar. Hos en riktig kund skulle man räkna samtal till kundtjänst före och efter, se reflektionen.
+- Mätvärde 2 är en approximation: appen ser inte telefonsamtal. 50 % betyder här bara att jag öppnade två av fyra ordrar. Hos en riktig kund skulle man räkna samtal till kundtjänst före och efter, se [reflektionen](docs/reflektion.md#avvägningar).
 - Ledtiden räknas i kalenderdagar, medan målet är arbetsdagar. Med 2,5 dagar spelar det ingen roll här.
