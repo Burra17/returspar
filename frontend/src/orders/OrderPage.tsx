@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/auth'
+import { BackLink } from '../ui/BackLink'
 import { Loading } from '../ui/Loading'
 import { StatusBadge, StatusCounts } from '../ui/StatusBadge'
 import { outcomeLabel, type Outcome } from './outcome'
@@ -36,11 +37,7 @@ export function OrderPage() {
     queryFn: () => authFetch<OrderDetail>(`/api/orders/${encodeURIComponent(orderId)}`),
   })
 
-  const back = (
-    <Link to="/ordrar" className="back-link">
-      <span aria-hidden="true">← </span>Tillbaka till ordrarna
-    </Link>
-  )
+  const back = <BackLink to="/ordrar">Tillbaka till ordrarna</BackLink>
 
   if (order.isPending) {
     return (

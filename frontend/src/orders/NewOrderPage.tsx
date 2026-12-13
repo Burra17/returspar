@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { ApiError, errorMessage, type FieldErrors } from '../api/client'
 import { useAuth } from '../auth/auth'
 import { Field } from '../forms/Field'
+import { bearingHints } from './bearingHints'
 
 type BearingType = { id: number; name: string }
 type Row = { key: number; bearingTypeId: string; size: string; serialNumber: string }
@@ -117,11 +118,7 @@ export function NewOrderPage() {
                   </select>
                 )}
               </Field>
-              <Field
-                label="Storlek"
-                hint="Innerdiameter × ytterdiameter × bredd, till exempel 25x52x15 mm"
-                error={rowError(row.key, 'size')}
-              >
+              <Field label="Storlek" hint={bearingHints.size} error={rowError(row.key, 'size')}>
                 {(props) => (
                   <input
                     {...props}
@@ -132,7 +129,7 @@ export function NewOrderPage() {
               </Field>
               <Field
                 label="Serienummer"
-                hint="Står på lagret, till exempel NV-D201"
+                hint={bearingHints.serialNumber}
                 error={rowError(row.key, 'serialNumber')}
               >
                 {(props) => (

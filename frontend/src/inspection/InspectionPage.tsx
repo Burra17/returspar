@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { ApiError, errorMessage, type FieldErrors } from '../api/client'
 import { useAuth } from '../auth/auth'
 import { Field } from '../forms/Field'
@@ -8,6 +8,7 @@ import { formatDateTime } from '../orders/dateTime'
 import { damageTypeLabel, damageTypes, type DamageType } from '../orders/damageType'
 import { outcomeLabel, outcomes, type Outcome } from '../orders/outcome'
 import { type BearingStatus } from '../orders/status'
+import { BackLink } from '../ui/BackLink'
 import { Loading } from '../ui/Loading'
 import { StatusBadge } from '../ui/StatusBadge'
 
@@ -24,7 +25,7 @@ type Inspection = {
   statusChangedAt: string
   ownerId: string | null
   ownerEmail: string | null
-  currentDecision: Decision | null
+  currentDecision: SavedDecision | null
 }
 type Decision = {
   damageClass: number
@@ -34,6 +35,8 @@ type Decision = {
   customerComment: string | null
   internalComment: string | null
 }
+// Ett sparat beslut har också datumet, som visas i beslutsrutan (#91).
+type SavedDecision = Decision & { decidedAt: string }
 
 // US-2.6: nästa steg efter beslutet, samma vägar som i API:t (Bearing.MoveTo). Steg som inte går att ångra
 // kräver ett andra tryck.
@@ -154,9 +157,12 @@ export function InspectionPage() {
     if (Object.keys(found).length === 0) save.mutate({ ...decision, damageClass: damageClass! })
   }
 
+  const back = <BackLink to="/arbetsko">Tillbaka till arbetskön</BackLink>
+
   if (inspection.isPending)
     return (
       <main>
+        {back}
         <Loading text="Hämtar lagret…" />
       </main>
     )
@@ -165,9 +171,9 @@ export function InspectionPage() {
     const notFound = inspection.error instanceof ApiError && inspection.error.status === 404
     return (
       <main>
+        {back}
         <h1>Inspektion</h1>
         <p role="alert">{notFound ? 'Lagret finns inte' : errorMessage(inspection.error)}</p>
-        <Link to="/arbetsko">Tillbaka till arbetskön</Link>
       </main>
     )
   }
@@ -176,15 +182,24 @@ export function InspectionPage() {
   const blocked = blockedReason(bearing, session?.user.id)
   const header = (
     <>
+      {back}
       <h1>Inspektion {bearing.serialNumber}</h1>
-      <p>{bearing.bearingTypeName}</p>
-      <p>
-        {bearing.customerName} · {bearing.orderNumber} · {bearing.size}
-      </p>
-      <p>
-        Status: <StatusBadge status={bearing.status} />
-        {bearing.status !== 'Received' && ` sedan ${formatDateTime(bearing.statusChangedAt)}`}
-      </p>
+      {/* Lagrets uppgifter i en faktaruta, som i mottagningen och kundens ordervy (#91). */}
+      <dl className="order-facts surface">
+        <dt>Lagertyp</dt>
+        <dd>{bearing.bearingTypeName}</dd>
+        <dt>Storlek</dt>
+        <dd>{bearing.size}</dd>
+        <dt>Kund</dt>
+        <dd>{bearing.customerName}</dd>
+        <dt>Order</dt>
+        <dd>{bearing.orderNumber}</dd>
+        <dt>Status</dt>
+        <dd>
+          <StatusBadge status={bearing.status} />
+          {bearing.status !== 'Received' && ` sedan ${formatDateTime(bearing.statusChangedAt)}`}
+        </dd>
+      </dl>
     </>
   )
 
@@ -197,8 +212,9 @@ export function InspectionPage() {
       <main>
         {header}
         <section className="decision-card surface" aria-label="Beslut">
-          <p>
-            Beslut: {outcomeLabel(decision.outcome)} (skadeklass {decision.damageClass})
+          <p className="decision-outcome">Beslut: {outcomeLabel(decision.outcome)}</p>
+          <p className="decision-meta">
+            Skadeklass {decision.damageClass}, fattat {formatDateTime(decision.decidedAt)}
           </p>
           {decision.damageTypes.length > 0 && (
             <p>Skadetyp: {decision.damageTypes.map(damageTypeLabel).join(', ')}</p>
@@ -210,8 +226,8 @@ export function InspectionPage() {
 
         {move.isError && <p role="alert">{errorMessage(move.error)}</p>}
 
-        <div className="form-actions">
-          {step && (
+        {step && (
+          <div className="form-actions">
             <button
               type="button"
               className="next-step"
@@ -224,9 +240,8 @@ export function InspectionPage() {
                   ? `Bekräfta: ${step.label}`
                   : step.label}
             </button>
-          )}
-          <Link to="/arbetsko">Tillbaka till arbetskön</Link>
-        </div>
+          </div>
+        )}
       </main>
     )
   }
@@ -237,7 +252,6 @@ export function InspectionPage() {
       <main>
         {header}
         <p>{blocked}</p>
-        <Link to="/arbetsko">Tillbaka till arbetskön</Link>
       </main>
     )
   }
@@ -327,7 +341,6 @@ export function InspectionPage() {
           <button type="submit" disabled={save.isPending}>
             {save.isPending ? 'Sparar…' : 'Spara beslut'}
           </button>
-          <Link to="/arbetsko">Tillbaka till arbetskön</Link>
         </div>
       </form>
     </main>

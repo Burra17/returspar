@@ -4,7 +4,9 @@ import { Link, useParams } from 'react-router'
 import { ApiError, errorMessage, type FieldErrors } from '../api/client'
 import { useAuth } from '../auth/auth'
 import { Field } from '../forms/Field'
+import { bearingHints } from '../orders/bearingHints'
 import { type BearingStatus } from '../orders/status'
+import { BackLink } from '../ui/BackLink'
 import { Loading } from '../ui/Loading'
 import { StatusBadge } from '../ui/StatusBadge'
 
@@ -122,9 +124,12 @@ export function ReceivingPage() {
     confirm.mutate({ receivedIds, extras })
   }
 
+  const back = <BackLink to="/arbetsko">Tillbaka till arbetskön</BackLink>
+
   if (order.isPending)
     return (
       <main>
+        {back}
         <Loading text="Hämtar ordern…" />
       </main>
     )
@@ -133,9 +138,9 @@ export function ReceivingPage() {
     const notFound = order.error instanceof ApiError && order.error.status === 404
     return (
       <main>
+        {back}
         <h1>Ta emot {orderNumber}</h1>
         <p role="alert">{notFound ? 'Ingen order med det numret' : errorMessage(order.error)}</p>
-        <Link to="/arbetsko">Tillbaka till arbetskön</Link>
       </main>
     )
   }
@@ -143,9 +148,11 @@ export function ReceivingPage() {
   const current = order.data
   const isReceived = current.receivedAt !== null
   const count = (status: BearingStatus) => current.bearings.filter((b) => b.status === status).length
+  const missing = count('Missing')
 
   return (
     <main>
+      {back}
       <h1>Ta emot {current.orderNumber}</h1>
       <dl className="order-facts surface">
         <dt>Kund</dt>
@@ -160,9 +167,10 @@ export function ReceivingPage() {
         )}
       </dl>
 
+      {/* Gul när något saknas, eftersom det är en avvikelse som kunden behöver få veta om (#91). */}
       {confirm.isSuccess && (
-        <p role="status" className="notice-success">
-          {count('Received')} mottagna, {count('Missing')} saknas
+        <p role="status" className={missing > 0 ? 'notice-warning' : 'notice-success'}>
+          {count('Received')} mottagna, {missing} saknas
         </p>
       )}
       {isReceived && <p>Ordern togs emot {formatTime(current.receivedAt!)}.</p>}
@@ -217,42 +225,55 @@ export function ReceivingPage() {
         {!isReceived && (
           <>
             {extras.map((extra, index) => (
-              <fieldset key={extra.key} className="bearing-row">
+              <fieldset key={extra.key} className="bearing-card">
                 <legend>Extra lager {index + 1}</legend>
-                <Field label="Lagertyp" error={extraError(extra.key, 'bearingTypeId')}>
-                  {(props) => (
-                    <select
-                      {...props}
-                      value={extra.bearingTypeId}
-                      onChange={(e) => updateExtra(extra.key, { bearingTypeId: e.target.value })}
-                    >
-                      <option value="">Välj lagertyp</option>
-                      {(bearingTypes.data ?? []).map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
-                <Field label="Storlek" error={extraError(extra.key, 'size')}>
-                  {(props) => (
-                    <input
-                      {...props}
-                      value={extra.size}
-                      onChange={(e) => updateExtra(extra.key, { size: e.target.value })}
-                    />
-                  )}
-                </Field>
-                <Field label="Serienummer" error={extraError(extra.key, 'serialNumber')}>
-                  {(props) => (
-                    <input
-                      {...props}
-                      value={extra.serialNumber}
-                      onChange={(e) => updateExtra(extra.key, { serialNumber: e.target.value })}
-                    />
-                  )}
-                </Field>
+                <button
+                  type="button"
+                  className="button-danger-text bearing-card-remove"
+                  onClick={() => setExtras((rows) => rows.filter((e) => e.key !== extra.key))}
+                >
+                  Ta bort
+                </button>
+                <div className="bearing-fields">
+                  <Field label="Lagertyp" error={extraError(extra.key, 'bearingTypeId')}>
+                    {(props) => (
+                      <select
+                        {...props}
+                        value={extra.bearingTypeId}
+                        onChange={(e) => updateExtra(extra.key, { bearingTypeId: e.target.value })}
+                      >
+                        <option value="">Välj lagertyp</option>
+                        {(bearingTypes.data ?? []).map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Field>
+                  <Field label="Storlek" hint={bearingHints.size} error={extraError(extra.key, 'size')}>
+                    {(props) => (
+                      <input
+                        {...props}
+                        value={extra.size}
+                        onChange={(e) => updateExtra(extra.key, { size: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    label="Serienummer"
+                    hint={bearingHints.serialNumber}
+                    error={extraError(extra.key, 'serialNumber')}
+                  >
+                    {(props) => (
+                      <input
+                        {...props}
+                        value={extra.serialNumber}
+                        onChange={(e) => updateExtra(extra.key, { serialNumber: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                </div>
                 <Field label="Kommentar" error={extraError(extra.key, 'comment')}>
                   {(props) => (
                     <input
@@ -262,17 +283,15 @@ export function ReceivingPage() {
                     />
                   )}
                 </Field>
-                <button
-                  type="button"
-                  onClick={() => setExtras((rows) => rows.filter((e) => e.key !== extra.key))}
-                >
-                  Ta bort
-                </button>
               </fieldset>
             ))}
 
-            <button type="button" onClick={() => setExtras((rows) => [...rows, emptyExtra()])}>
-              Lägg till lager som inte stod på ordern
+            <button
+              type="button"
+              className="button-secondary add-bearing"
+              onClick={() => setExtras((rows) => [...rows, emptyExtra()])}
+            >
+              <span aria-hidden="true">+</span> Lägg till lager som inte stod på ordern
             </button>
             {bearingTypes.isError && <p role="alert">Kunde inte hämta lagertyperna. Ladda om sidan.</p>}
 
@@ -280,11 +299,22 @@ export function ReceivingPage() {
               <button type="submit" disabled={confirm.isPending}>
                 {confirm.isPending ? 'Sparar…' : 'Bekräfta mottagning'}
               </button>
-              <Link to="/arbetsko">Avbryt</Link>
+              <Link to="/arbetsko" className="button button-secondary">
+                Avbryt
+              </Link>
             </div>
           </>
         )}
       </form>
+
+      {/* Efter mottagningen är arbetskön nästa steg (#91). */}
+      {confirm.isSuccess && (
+        <div className="form-actions">
+          <Link to="/arbetsko" className="button">
+            Till arbetskön
+          </Link>
+        </div>
+      )}
     </main>
   )
 }

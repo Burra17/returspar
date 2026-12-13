@@ -31,8 +31,8 @@ const tokens = (access: string, refresh: string) =>
   json({ accessToken: access, expiresAt: '2099-01-01T00:00:00Z', refreshToken: refresh })
 const user = (role = 'Kund', customerName: string | null = null) =>
   json({ id: '1', email: 'x@example', role, customerId: null, customerName })
-// Raden "Status: …" på inspektionen, där statusen är en egen etikett (#87).
-const statusLine = () => screen.getByText(/^Status:/).closest('p')
+// Statusen i inspektionens faktaruta (#91).
+const statusLine = () => screen.getByText('Status', { selector: 'dt' }).nextElementSibling
 // Ett anrop som aldrig får svar, för att se vad sidan visar medan den väntar.
 const never = () => new Promise<Response>(() => {})
 const bearer = (init: RequestInit | undefined) =>
@@ -915,7 +915,8 @@ describe('US-2.2 Registrera beslut', () => {
     await openInspection()
 
     expect(screen.getByText('6205 Spårkullager')).toBeInTheDocument()
-    expect(screen.getByText(/Nordverk AB · RO-1001/)).toBeInTheDocument()
+    expect(screen.getByText('Nordverk AB')).toBeInTheDocument()
+    expect(screen.getByText('RO-1001')).toBeInTheDocument()
   })
 
   it('skadeklassen foreslar ett beslut', async () => {
@@ -1044,7 +1045,7 @@ describe('US-2.2 Registrera beslut', () => {
         ),
     })
 
-    expect(statusLine()).toHaveTextContent('Status: Inspekterad')
+    expect(statusLine()).toHaveTextContent('Inspekterad')
     expect(screen.getByText(/Beslut: Renovera/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Spara beslut' })).not.toBeInTheDocument()
   })
@@ -1139,13 +1140,13 @@ describe('US-2.6 Flytta lagret genom stegen', () => {
     })
 
     expect(screen.getByText(/Beslut: Renovera/)).toBeInTheDocument()
-    expect(statusLine()).toHaveTextContent('Status: Inspekterad sedan')
+    expect(statusLine()).toHaveTextContent('Inspekterad sedan')
     // Kort månad utan punkt, som i Q7: 9 dec 11:00.
     expect(statusLine()).not.toHaveTextContent('dec.')
     expect(screen.queryByRole('button', { name: 'Skrota' })).not.toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Starta arbete' }))
 
-    await waitFor(() => expect(statusLine()).toHaveTextContent('Status: Under arbete'))
+    await waitFor(() => expect(statusLine()).toHaveTextContent('Under arbete'))
     expect(api.bodySentTo('POST /api/bearings/8/status')).toEqual({ status: 'InProgress' })
     expect(screen.getByRole('button', { name: 'Skicka tillbaka' })).toBeInTheDocument()
   })
@@ -1160,7 +1161,7 @@ describe('US-2.6 Flytta lagret genom stegen', () => {
     expect(api.callsTo('POST /api/bearings/8/status')).toBe(0)
     await u.click(screen.getByRole('button', { name: 'Bekräfta: Skicka tillbaka' }))
 
-    await waitFor(() => expect(statusLine()).toHaveTextContent('Status: Skickad tillbaka'))
+    await waitFor(() => expect(statusLine()).toHaveTextContent('Skickad tillbaka'))
     expect(api.bodySentTo('POST /api/bearings/8/status')).toEqual({ status: 'ReturnedToCustomer' })
     expect(screen.queryByRole('button', { name: /Skicka tillbaka/ })).not.toBeInTheDocument()
   })
@@ -1175,7 +1176,7 @@ describe('US-2.6 Flytta lagret genom stegen', () => {
     await u.click(screen.getByRole('button', { name: 'Skrota' }))
     await u.click(screen.getByRole('button', { name: 'Bekräfta: Skrota' }))
 
-    await waitFor(() => expect(statusLine()).toHaveTextContent('Status: Skrotad'))
+    await waitFor(() => expect(statusLine()).toHaveTextContent('Skrotad'))
     expect(api.bodySentTo('POST /api/bearings/8/status')).toEqual({ status: 'Scrapped' })
   })
 
