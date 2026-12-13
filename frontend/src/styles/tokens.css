@@ -18,6 +18,9 @@
   --color-error-soft: #fef3f2;
   --color-success: #067647;
   --color-success-soft: #ecfdf3;
+  /* Gul, för avvikelser som ett lager som saknas (#91). Gulare än orange Under arbete, så att de skiljs åt. */
+  --color-warning: #854d0e;
+  --color-warning-soft: #fef9c3;
 
   /* Statusfärgerna: grå väntar, blå och lila är hos oss, gul pågår, grön klar, röd skrotad. Varje status
      har en egen färg, så att Mottagen och Inspekterad inte ser ut som Registrerad. Listan över statusar
@@ -34,6 +37,8 @@
   --status-done-soft: var(--color-success-soft);
   --status-scrapped: var(--color-error);
   --status-scrapped-soft: var(--color-error-soft);
+  --status-missing: var(--color-warning);
+  --status-missing-soft: var(--color-warning-soft);
 
   --radius: 8px;
   --radius-small: 4px;

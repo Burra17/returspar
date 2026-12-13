@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/auth'
+import { BackLink } from '../ui/BackLink'
 import { Loading } from '../ui/Loading'
 import { StatusBadge } from '../ui/StatusBadge'
 import { formatDateTime } from './dateTime'
@@ -41,11 +42,7 @@ export function BearingPage() {
       ),
   })
 
-  const back = (
-    <Link to={`/ordrar/${encodeURIComponent(orderId)}`} className="back-link">
-      <span aria-hidden="true">← </span>Tillbaka till ordern
-    </Link>
-  )
+  const back = <BackLink to={`/ordrar/${encodeURIComponent(orderId)}`}>Tillbaka till ordern</BackLink>
 
   if (bearing.isPending) {
     return (

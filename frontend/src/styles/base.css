@@ -177,13 +177,24 @@ form [role='alert'] {
   margin: 0;
 }
 
-/* Bekräftelser efter att något sparats. */
-.notice-success {
+/* Bekräftelser efter att något sparats: grön, eller gul när något avviker, till exempel lager som saknas (#91). */
+.notice-success,
+.notice-warning {
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-success);
+  border: 1px solid var(--notice-color);
   border-radius: var(--radius);
-  background: var(--color-success-soft);
-  color: var(--color-success);
+  background: var(--notice-background);
+  color: var(--notice-color);
+}
+
+.notice-success {
+  --notice-color: var(--color-success);
+  --notice-background: var(--color-success-soft);
+}
+
+.notice-warning {
+  --notice-color: var(--color-warning);
+  --notice-background: var(--color-warning-soft);
 }
 
 .hint {

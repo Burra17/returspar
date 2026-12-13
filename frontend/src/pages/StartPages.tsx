@@ -27,18 +27,19 @@ export function WorkQueuePage() {
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="order-form">
+      <form onSubmit={handleSubmit} className="receive-search">
         <h2>Ta emot order</h2>
-        <div className="field">
-          <label htmlFor="receive-order-number">Ordernummer</label>
-          <input
-            id="receive-order-number"
-            placeholder="RO-1001"
-            value={orderNumber}
-            onChange={(e) => setOrderNumber(e.target.value)}
-          />
-        </div>
-        <div className="form-actions">
+        {/* Fältet och knappen på en rad, under varandra på mobil (#91). */}
+        <div className="receive-search-row">
+          <div className="field">
+            <label htmlFor="receive-order-number">Ordernummer</label>
+            <input
+              id="receive-order-number"
+              placeholder="RO-1001"
+              value={orderNumber}
+              onChange={(e) => setOrderNumber(e.target.value)}
+            />
+          </div>
           <button type="submit">Sök order</button>
         </div>
       </form>
