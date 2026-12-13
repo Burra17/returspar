@@ -17,12 +17,12 @@ export function SavedSteelSummary() {
 
   const [latest] = savedSteel.data
   if (!latest) {
-    return <p>{savedSteelTexts.empty}</p>
+    return <p className="info-box surface">{savedSteelTexts.empty}</p>
   }
 
   const total = savedSteel.data.reduce((sum, row) => sum + row.kg, 0)
   return (
-    <p>
+    <p className="info-box surface">
       Sparat stål: {formatKg(latest.kg)} i {formatMonth(latest.month, 'long')} · {formatKg(total)} senaste 12
       månaderna
     </p>

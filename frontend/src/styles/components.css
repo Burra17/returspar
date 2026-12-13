@@ -140,3 +140,35 @@
   background: var(--status-scrapped-soft);
   color: var(--status-scrapped);
 }
+
+/* #89: en ljus ruta med ram, för faktarutor, beslut och sparat stål. */
+.surface {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+/* #89: rubrik med sidans huvudval bredvid. */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.page-header h1 {
+  margin: 0;
+}
+
+.info-box {
+  display: inline-block;
+  margin: 0 0 var(--space-4);
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: var(--space-4);
+}

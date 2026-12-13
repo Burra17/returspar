@@ -7,7 +7,7 @@ import { StatusBadge } from '../ui/StatusBadge'
 import { formatDateTime } from './dateTime'
 import { damageTypeLabel, type DamageType } from './damageType'
 import { outcomeLabel, type Outcome } from './outcome'
-import { statusLabel, type BearingStatus } from './status'
+import { type BearingStatus } from './status'
 
 type CustomerBearing = {
   id: number
@@ -41,13 +41,17 @@ export function BearingPage() {
       ),
   })
 
-  const back = <Link to={`/ordrar/${encodeURIComponent(orderId)}`}>Tillbaka till ordern</Link>
+  const back = (
+    <Link to={`/ordrar/${encodeURIComponent(orderId)}`} className="back-link">
+      <span aria-hidden="true">← </span>Tillbaka till ordern
+    </Link>
+  )
 
   if (bearing.isPending) {
     return (
       <main>
-        <Loading text="Hämtar lagret…" />
         {back}
+        <Loading text="Hämtar lagret…" />
       </main>
     )
   }
@@ -56,6 +60,7 @@ export function BearingPage() {
     const notFound = bearing.error instanceof ApiError && bearing.error.status === 404
     return (
       <main>
+        {back}
         <h1>Lager</h1>
         <div role="alert">
           <p>{notFound ? 'Lagret finns inte' : 'Kunde inte hämta lagret'}</p>
@@ -65,7 +70,6 @@ export function BearingPage() {
             </button>
           )}
         </div>
-        {back}
       </main>
     )
   }
@@ -74,6 +78,7 @@ export function BearingPage() {
     bearing.data
   return (
     <main>
+      {back}
       <h1>Lager {serialNumber}</h1>
       <p>
         {bearingTypeName} · {size} · Order {orderNumber}
@@ -82,11 +87,12 @@ export function BearingPage() {
         Status: <StatusBadge status={status} />
       </p>
 
-      <section className="decision-summary" aria-label="Beslut">
+      <section className="decision-card surface" aria-label="Beslut">
         {decision ? (
           <>
-            <p>
-              Beslut: {outcomeLabel(decision.outcome)}, fattat {formatDateTime(decision.decidedAt)}
+            <p className="decision-outcome">Beslut: {outcomeLabel(decision.outcome)}</p>
+            <p className="decision-meta">
+              Fattat {formatDateTime(decision.decidedAt)}
               {decisionChanged && ' (beslutet har ändrats)'}
             </p>
             <p>Skadeklass {decision.damageClass}</p>
@@ -96,7 +102,7 @@ export function BearingPage() {
             {decision.customerComment && <p>Kommentar: {decision.customerComment}</p>}
           </>
         ) : (
-          <p>Inget beslut än</p>
+          <p className="decision-outcome">Inget beslut än</p>
         )}
       </section>
 
@@ -104,11 +110,11 @@ export function BearingPage() {
       <ol className="timeline" aria-label="Tidslinje">
         {timeline.map((step) => (
           <li key={`${step.status}-${step.changedAt}`}>
-            {statusLabel(step.status)} <time dateTime={step.changedAt}>{formatDateTime(step.changedAt)}</time>
+            <StatusBadge status={step.status} />{' '}
+            <time dateTime={step.changedAt}>{formatDateTime(step.changedAt)}</time>
           </li>
         ))}
       </ol>
-      {back}
     </main>
   )
 }

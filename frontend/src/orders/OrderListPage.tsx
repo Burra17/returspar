@@ -27,16 +27,18 @@ export function OrderListPage() {
 
   return (
     <main>
-      <h1>Mina ordrar</h1>
+      <div className="page-header">
+        <h1>Mina ordrar</h1>
+        <Link to="/ordrar/ny" className="button">
+          Ny returorder
+        </Link>
+      </div>
       {created && (
         <p role="status" className="notice-success">
           Ordern {created} är skickad.
         </p>
       )}
       <SavedSteelSummary />
-      <Link to="/ordrar/ny" className="button">
-        Ny returorder
-      </Link>
 
       {orders.isPending && <Loading text="Laddar ordrar…" />}
 
@@ -57,32 +59,34 @@ export function OrderListPage() {
       )}
 
       {!orders.isError && orders.data && orders.data.length > 0 && (
-        <table className="order-table">
-          <thead>
-            <tr>
-              <th scope="col">Ordernummer</th>
-              <th scope="col">Referens</th>
-              <th scope="col">Skickad</th>
-              <th scope="col">Lager</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.data.map((order) => (
-              <tr key={order.id}>
-                <td>
-                  <Link to={`/ordrar/${order.id}`}>{order.orderNumber}</Link>
-                </td>
-                <td>{order.customerReference ?? '–'}</td>
-                <td>{new Date(order.createdAt).toLocaleDateString('sv-SE')}</td>
-                <td>{order.bearingCount}</td>
-                <td>
-                  <StatusCounts counts={order.statusCounts} />
-                </td>
+        <div className="table-scroll">
+          <table className="order-table">
+            <thead>
+              <tr>
+                <th scope="col">Ordernummer</th>
+                <th scope="col">Referens</th>
+                <th scope="col">Skickad</th>
+                <th scope="col">Lager</th>
+                <th scope="col">Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {orders.data.map((order) => (
+                <tr key={order.id}>
+                  <td>
+                    <Link to={`/ordrar/${order.id}`}>{order.orderNumber}</Link>
+                  </td>
+                  <td>{order.customerReference ?? '–'}</td>
+                  <td>{new Date(order.createdAt).toLocaleDateString('sv-SE')}</td>
+                  <td>{order.bearingCount}</td>
+                  <td>
+                    <StatusCounts counts={order.statusCounts} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </main>
   )

@@ -17,24 +17,26 @@ export function SavedSteelTable() {
       {savedSteel.isError && <p>{savedSteelTexts.error}</p>}
       {savedSteel.data?.length === 0 && <p>{savedSteelTexts.empty}</p>}
       {savedSteel.data && savedSteel.data.length > 0 && (
-        <table aria-labelledby={headingId}>
-          <thead>
-            <tr>
-              <th>Kund</th>
-              <th>Månad</th>
-              <th>Kilo</th>
-            </tr>
-          </thead>
-          <tbody>
-            {savedSteel.data.map((row) => (
-              <tr key={`${row.customerName}-${row.month}`}>
-                <td>{row.customerName}</td>
-                <td>{formatMonth(row.month)}</td>
-                <td>{formatKg(row.kg)}</td>
+        <div className="table-scroll">
+          <table aria-labelledby={headingId}>
+            <thead>
+              <tr>
+                <th>Kund</th>
+                <th>Månad</th>
+                <th>Kilo</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {savedSteel.data.map((row) => (
+                <tr key={`${row.customerName}-${row.month}`}>
+                  <td>{row.customerName}</td>
+                  <td>{formatMonth(row.month)}</td>
+                  <td>{formatKg(row.kg)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

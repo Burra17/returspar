@@ -91,53 +91,68 @@ export function NewOrderPage() {
         </Field>
 
         {rows.map((row, index) => (
-          <fieldset key={row.key} className="bearing-row">
+          <fieldset key={row.key} className="bearing-card">
             <legend>Lager {index + 1}</legend>
-            <Field label="Lagertyp" error={rowError(row.key, 'bearingTypeId')}>
-              {(props) => (
-                <select
-                  {...props}
-                  value={row.bearingTypeId}
-                  onChange={(e) => updateRow(row.key, { bearingTypeId: e.target.value })}
-                >
-                  <option value="">Välj lagertyp</option>
-                  {(bearingTypes.data ?? []).map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-            <Field label="Storlek" error={rowError(row.key, 'size')}>
-              {(props) => (
-                <input
-                  {...props}
-                  value={row.size}
-                  onChange={(e) => updateRow(row.key, { size: e.target.value })}
-                />
-              )}
-            </Field>
-            <Field label="Serienummer" error={rowError(row.key, 'serialNumber')}>
-              {(props) => (
-                <input
-                  {...props}
-                  value={row.serialNumber}
-                  onChange={(e) => updateRow(row.key, { serialNumber: e.target.value })}
-                />
-              )}
-            </Field>
             <button
               type="button"
+              className="button-danger-text bearing-card-remove"
               onClick={() => setRows((current) => current.filter((r) => r.key !== row.key))}
             >
               Ta bort
             </button>
+            <div className="bearing-fields">
+              <Field label="Lagertyp" error={rowError(row.key, 'bearingTypeId')}>
+                {(props) => (
+                  <select
+                    {...props}
+                    value={row.bearingTypeId}
+                    onChange={(e) => updateRow(row.key, { bearingTypeId: e.target.value })}
+                  >
+                    <option value="">Välj lagertyp</option>
+                    {(bearingTypes.data ?? []).map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field
+                label="Storlek"
+                hint="Innerdiameter × ytterdiameter × bredd, till exempel 25x52x15 mm"
+                error={rowError(row.key, 'size')}
+              >
+                {(props) => (
+                  <input
+                    {...props}
+                    value={row.size}
+                    onChange={(e) => updateRow(row.key, { size: e.target.value })}
+                  />
+                )}
+              </Field>
+              <Field
+                label="Serienummer"
+                hint="Står på lagret, till exempel NV-D201"
+                error={rowError(row.key, 'serialNumber')}
+              >
+                {(props) => (
+                  <input
+                    {...props}
+                    value={row.serialNumber}
+                    onChange={(e) => updateRow(row.key, { serialNumber: e.target.value })}
+                  />
+                )}
+              </Field>
+            </div>
           </fieldset>
         ))}
 
-        <button type="button" onClick={() => setRows((current) => [...current, emptyRow()])}>
-          Lägg till lager
+        <button
+          type="button"
+          className="button-secondary add-bearing"
+          onClick={() => setRows((current) => [...current, emptyRow()])}
+        >
+          <span aria-hidden="true">+</span> Lägg till lager
         </button>
 
         {bearingTypes.isError && <p role="alert">Kunde inte hämta lagertyperna. Ladda om sidan.</p>}
@@ -154,7 +169,9 @@ export function NewOrderPage() {
           <button type="submit" disabled={submitOrder.isPending}>
             {submitOrder.isPending ? 'Skickar…' : 'Skicka order'}
           </button>
-          <Link to="/ordrar">Avbryt</Link>
+          <Link to="/ordrar" className="button button-secondary">
+            Avbryt
+          </Link>
         </div>
       </form>
     </main>

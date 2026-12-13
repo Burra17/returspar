@@ -9,13 +9,27 @@
 .field {
   display: grid;
   gap: var(--space-1);
+  min-width: 0;
 }
 
+/* I kolumnerna för lager fyller fälten sin kolumn, annars glider de in i varandra (#89). */
+.bearing-fields .field :is(input, select),
+.bearing-row .field :is(input, select) {
+  width: 100%;
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* Samma kolumner som .bearing-fields i ny returorder. */
 .bearing-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--space-3);
-  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
 }
 
 .field-error {
@@ -40,7 +54,8 @@
 .order-facts {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--space-1) var(--space-4);
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
 }
 
 .order-facts dt {
@@ -123,11 +138,6 @@
 }
 
 /* US-2.6: beslutet och nästa steg. Stor knapp av samma skäl som i kön. */
-.decision-summary {
-  border-left: 4px solid var(--color-border);
-  padding-left: var(--space-4);
-  margin: var(--space-4) 0;
-}
 
 .next-step {
   min-height: 3rem;
@@ -141,13 +151,99 @@
   font-style: italic;
 }
 
-/* US-1.4: lagrets steg, äldst först. */
+/* Vy 7 Ny returorder: ett kort per lager (#89). */
+.bearing-card {
+  position: relative;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.bearing-card legend {
+  padding: 0 var(--space-2);
+}
+
+/* Uppe i kortets ram, i höjd med Lager 1, så att den inte tar plats från fälten. */
+.bearing-card-remove {
+  position: absolute;
+  top: calc(-1 * var(--space-4));
+  right: var(--space-3);
+  background: var(--color-background);
+}
+
+.bearing-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.add-bearing {
+  justify-self: start;
+}
+
+/* Vy 4: beslutet överst i en ruta, som ramen 4 Lagrets detaljvy (#89). */
+/* Samma ruta på inspektionen (vy 8) och för kunden (vy 4). */
+.decision-card {
+  margin: var(--space-4) 0 var(--space-6);
+  border-left: 4px solid var(--color-primary);
+}
+
+.decision-card p {
+  margin: var(--space-1) 0;
+}
+
+.decision-card .decision-outcome {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.decision-card .decision-meta {
+  margin-bottom: var(--space-3);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* US-1.4: lagrets steg, äldst först, som en lodrät linje med en punkt per steg. */
 .timeline {
-  padding-left: var(--space-5);
+  --timeline-dot: 12px;
+  --timeline-line: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .timeline li {
-  margin: var(--space-1) 0;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-4) var(--space-6);
+  border-left: var(--timeline-line) solid var(--color-border);
+  margin-left: var(--space-2);
+}
+
+.timeline li:last-child {
+  border-left-color: transparent;
+}
+
+.timeline li::before {
+  content: '';
+  position: absolute;
+  top: var(--space-2);
+  /* Punkten mitt på linjen: halva punkten plus halva linjen åt vänster. */
+  left: calc(-1 * (var(--timeline-dot) + var(--timeline-line)) / 2);
+  width: var(--timeline-dot);
+  height: var(--timeline-dot);
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.timeline time {
+  color: var(--color-muted);
+  font-size: 0.875rem;
 }
 
 /* US-3.1: chefens stora tal på översikten. */

@@ -196,7 +196,7 @@ export function InspectionPage() {
     return (
       <main>
         {header}
-        <section className="decision-summary" aria-label="Beslut">
+        <section className="decision-card surface" aria-label="Beslut">
           <p>
             Beslut: {outcomeLabel(decision.outcome)} (skadeklass {decision.damageClass})
           </p>
