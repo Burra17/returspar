@@ -23,7 +23,7 @@ export function SavedSteelTable() {
               <tr>
                 <th>Kund</th>
                 <th>Månad</th>
-                <th>Kilo</th>
+                <th className="number">Kilo</th>
               </tr>
             </thead>
             <tbody>
@@ -31,7 +31,7 @@ export function SavedSteelTable() {
                 <tr key={`${row.customerName}-${row.month}`}>
                   <td>{row.customerName}</td>
                   <td>{formatMonth(row.month)}</td>
-                  <td>{formatKg(row.kg)}</td>
+                  <td className="number">{formatKg(row.kg)}</td>
                 </tr>
               ))}
             </tbody>
