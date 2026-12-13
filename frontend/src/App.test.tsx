@@ -620,6 +620,23 @@ describe('US-2.1 Ta emot en order', () => {
     expect(screen.getByRole('row', { name: /SN-3/ })).toHaveTextContent('Saknas')
   })
 
+  it('efter bekraftad mottagning leder en knapp tillbaka till arbetskon', async () => {
+    await openReceiving({
+      'GET /api/orders/by-number/RO-1001': () => json(receivingOrder([bearing(1, 'SN-1')])),
+      'POST /api/orders/7/receive': () =>
+        json(receivingOrder([bearing(1, 'SN-1', 'Received')], '2026-12-12T13:05:00Z')),
+      'GET /api/bearings/queue': () => json({ mine: [], waiting: [], inProgress: [] }),
+    })
+    const u = userEvent.setup()
+    await u.click(await screen.findByRole('checkbox', { name: /SN-1/ }))
+    await u.click(screen.getByRole('button', { name: 'Bekräfta mottagning' }))
+    await screen.findByRole('status')
+
+    await u.click(screen.getByRole('link', { name: 'Till arbetskön' }))
+
+    expect(await screen.findByRole('heading', { name: 'Arbetskö' })).toBeInTheDocument()
+  })
+
   it('ett lager som inte stod pa ordern skickas med kommentar', async () => {
     const api = await openReceiving({
       'GET /api/orders/by-number/RO-1001': () => json(receivingOrder([bearing(1, 'SN-1')])),
@@ -666,6 +683,23 @@ describe('US-2.1 Ta emot en order', () => {
     const comment = within(screen.getByRole('group', { name: 'Extra lager 1' })).getByLabelText('Kommentar')
     await screen.findByText('Skriv varför lagret finns med.')
     expect(comment).toHaveAccessibleDescription('Skriv varför lagret finns med.')
+  })
+
+  it('ett extra lager har samma hjalptexter som ny returorder', async () => {
+    await openReceiving({
+      'GET /api/orders/by-number/RO-1001': () => json(receivingOrder([bearing(1, 'SN-1')])),
+    })
+    const u = userEvent.setup()
+
+    await u.click(await screen.findByRole('button', { name: 'Lägg till lager som inte stod på ordern' }))
+
+    const extra = screen.getByRole('group', { name: 'Extra lager 1' })
+    expect(within(extra).getByLabelText('Storlek')).toHaveAccessibleDescription(
+      'Innerdiameter × ytterdiameter × bredd, till exempel 25x52x15 mm',
+    )
+    expect(within(extra).getByLabelText('Serienummer')).toHaveAccessibleDescription(
+      'Står på lagret, till exempel NV-D201',
+    )
   })
 
   it('en order som redan ar mottagen visas utan kryssrutor', async () => {
@@ -755,10 +789,10 @@ describe('US-2.4 Arbetskö', () => {
     const waiting = screen.getByRole('region', { name: 'Väntar på inspektion (äldst först)' })
     const cards = within(waiting).getAllByRole('listitem')
     expect(cards[0]).toHaveTextContent('SN-A')
-    expect(cards[0]).toHaveTextContent('5 dagar')
+    expect(cards[0]).toHaveTextContent('Väntat 5 dagar')
     expect(cards[0]).toHaveTextContent('Nordverk AB')
     expect(cards[1]).toHaveTextContent('SN-B')
-    expect(cards[1]).toHaveTextContent('1 dag')
+    expect(cards[1]).toHaveTextContent('Väntat 1 dag')
   })
 
   it('starta skickar anropet och lagret flyttar till mina paborjade', async () => {
@@ -806,8 +840,10 @@ describe('US-2.4 Arbetskö', () => {
     ).getAllByRole('listitem')
     expect(startedToday).toHaveTextContent(/Påbörjad \d{2}:\d{2}/)
     expect(startedToday).not.toHaveTextContent(/Påbörjad \d{4}-/)
-    expect(startedEarlier).toHaveTextContent(/Påbörjad \d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
+    // Samma datumformat som i kundens vyer (#91).
+    expect(startedEarlier).toHaveTextContent(/Påbörjad \d{1,2} [a-zåäö]{3} \d{2}:\d{2}/)
   })
+
   it('en tom ko visar att inga lager vantar', async () => {
     await openQueue({ 'GET /api/bearings/queue': () => queue([], []) })
 
@@ -1093,7 +1129,7 @@ describe('US-2.6 Flytta lagret genom stegen', () => {
     const card = within(section).getByRole('listitem')
     expect(card).toHaveTextContent('SN-8')
     expect(card).toHaveTextContent('Inspekterad')
-    expect(card).toHaveTextContent('1 dag')
+    expect(card).toHaveTextContent('1 dag i status')
   })
 
   it('renovera: starta arbete ger under arbete och sedan skicka tillbaka', async () => {
